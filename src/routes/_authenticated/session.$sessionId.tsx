@@ -17,7 +17,6 @@ import {
   ChevronDown,
   ChevronUp,
   AudioLines,
-  MonitorPlay,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -35,9 +34,6 @@ import { TranslationBar } from "@/components/copilot/TranslationBar";
 import { languageLabel } from "@/lib/translation/translation-protocol";
 import { useVoiceInterpreter } from "@/hooks/useVoiceInterpreter";
 import { InterpreterPanel } from "@/components/copilot/InterpreterPanel";
-import { useScreenCapture } from "@/hooks/useScreenCapture";
-import { ScreenCapturePanel } from "@/components/copilot/screen/ScreenCapturePanel";
-import { SCREEN_STATE_LABEL, formatClock } from "@/lib/screen/screenshot";
 
 import {
   useCopilotSession,
@@ -52,18 +48,17 @@ import { LatencyWaterfallPanel } from "@/components/copilot/LatencyWaterfall";
 
 const COMPANION_STATUS: Record<string, string> = {
   not_installed: "Companion not detected",
-  disconnected: "Companion disconnected",
+  disconnected: "Not connected",
   pairing: "Pairing…",
-  connected: "Companion paired — capture stopped",
-  requesting_permission: "Waiting for macOS screen & system audio permission",
-  ready: "Companion paired — capture stopped",
-  capturing: "Capturing · Interviewer",
-  silent: "Paired — no meeting audio detected",
+  connected: "Paired — ready to capture",
+  requesting_permission: "Waiting for OS audio permission",
+  ready: "Ready",
+  capturing: "Connected · Interviewer",
+  silent: "Paired — no meeting audio",
   reconnecting: "Reconnecting…",
-  error: "Capture error",
-  stopped: "Companion paired — capture stopped",
+  error: "Companion error",
+  stopped: "Stopped",
 };
-
 
 export const Route = createFileRoute("/_authenticated/session/$sessionId")({
   head: () => ({
@@ -143,8 +138,6 @@ function LiveSession() {
     autoAssignFirstSpeaker,
     remoteRoutingMode,
     autoFallbackAllRemote,
-    // Google Meet audio is companion-only: no Chrome tab sharing, no banner.
-    browserMeetingAudio: session?.meeting_platform !== "google_meet",
     ...(answerLang ? { answerLanguage: answerLang } : {}),
   });
 
@@ -168,7 +161,6 @@ function LiveSession() {
 
     companionHealth,
     companionState,
-    companionAudioFlowing,
     connectMicrophone,
     connectMeetingAudio,
     refreshCompanion,
@@ -231,39 +223,17 @@ function LiveSession() {
   });
   const [showInterpreter, setShowInterpreter] = useState(false);
 
-  /* Screen Intelligence (Phase 1) — isolated visual capture, no AI vision yet. */
-  const screen = useScreenCapture();
-  const [showScreen, setShowScreen] = useState(false);
-
   const isTeamsDesktop = session?.meeting_platform === "teams_desktop";
   const isZoomDesktop = session?.meeting_platform === "zoom_desktop";
-  /**
-   * Google Meet runs in Chrome, but its audio is captured natively by the
-   * companion (ScreenCaptureKit on macOS / WASAPI loopback on Windows) so the
-   * Meet tab is never asked to share itself with this web app — no Chrome
-   * "Sharing this tab to…" banner.
-   */
-  const isGoogleMeet = session?.meeting_platform === "google_meet";
   /** Any platform whose interviewer audio comes from the native companion. */
-  const isDesktopCompanion = isZoomDesktop || isTeamsDesktop || isGoogleMeet;
-  const desktopAppLabel = isTeamsDesktop
-    ? "Microsoft Teams Desktop"
-    : isGoogleMeet
-      ? "Google Meet (Chrome)"
-      : "Zoom Desktop";
-  const desktopShortLabel = isTeamsDesktop ? "Teams" : isGoogleMeet ? "Meet" : "Zoom";
-  const companionTarget = isTeamsDesktop
-    ? ("teams" as const)
-    : isGoogleMeet
-      ? ("meet" as const)
-      : ("zoom" as const);
+  const isDesktopCompanion = isZoomDesktop || isTeamsDesktop;
+  const desktopAppLabel = isTeamsDesktop ? "Microsoft Teams Desktop" : "Zoom Desktop";
+  const desktopShortLabel = isTeamsDesktop ? "Teams" : "Zoom";
+  const companionTarget = isTeamsDesktop ? ("teams" as const) : ("zoom" as const);
   const [forceTabFallback, setForceTabFallback] = useState(false);
-  /** Companion-native platforms never ask Chrome to share the meeting tab. */
-  const companionCapture = isDesktopCompanion && (isGoogleMeet || !forceTabFallback);
   const needsMeetingAudio =
     session?.meeting_platform !== "manual" && session?.meeting_platform !== "practice";
   const canStart = micStatus === "active" || meetingStatus === "active";
-
 
   useEffect(() => {
     transcriptRef.current?.scrollTo({ top: 0, behavior: "smooth" });
@@ -281,7 +251,7 @@ function LiveSession() {
     generating: questions.some((q) => q.status === "generating"),
     elapsed,
     source:
-      companionCapture
+      isDesktopCompanion && !forceTabFallback
         ? desktopAppLabel
         : meetingStatus === "active"
           ? "Meeting tab"
@@ -359,18 +329,6 @@ function LiveSession() {
               <span className="ml-1 size-1.5 rounded-full bg-success" />
             ) : null}
           </Button>
-          <Button
-            size="sm"
-            variant={showScreen ? "default" : "outline"}
-            className="h-7 gap-1 text-[11px]"
-            onClick={() => setShowScreen((v) => !v)}
-          >
-            <MonitorPlay className="size-3.5" />
-            Screen
-            {screen.sharing ? (
-              <span className="ml-1 size-1.5 rounded-full bg-success" />
-            ) : null}
-          </Button>
           <span className="font-mono text-sm tabular-nums">{formatDuration(elapsed)}</span>
         </div>
       </header>
@@ -406,11 +364,6 @@ function LiveSession() {
             : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]",
         )}
       >
-        {showScreen ? (
-          <div className="order-4 min-h-0 overflow-y-auto lg:order-4">
-            <ScreenCapturePanel screen={screen} />
-          </div>
-        ) : null}
         {showInterpreter ? (
           <div className="order-3 min-h-0 overflow-y-auto lg:order-3">
             <InterpreterPanel
@@ -677,15 +630,6 @@ function LiveSession() {
               ["Interpreter virtual mic", interpreter.diagnostics.virtualMic],
               ["Interpreter echo blocks", String(interpreter.diagnostics.echoGuardBlocks)],
               ["Interpreter error", interpreter.diagnostics.lastError],
-              ["Screen capture", SCREEN_STATE_LABEL[screen.state]],
-              ["Screen source", screen.sourceLabel || "—"],
-              ["Screen auto interval", `${screen.intervalSeconds}s`],
-              [
-                "Screenshots (kept / taken / failed)",
-                `${screen.screenshots.length} / ${screen.totalCaptures} / ${screen.failedCaptures}`,
-              ],
-              ["Last screenshot", screen.lastCaptureAt ? formatClock(screen.lastCaptureAt) : "—"],
-              ["Screen capture error", screen.error || "—"],
               ["Mic level", `${Math.round(micLevel * 100)}%`],
               ["Meeting level", `${Math.round(meetingLevel * 100)}%`],
               ["Mic track", `${debug.micTrack} · ${debug.micTrackLabel}`],
@@ -800,37 +744,16 @@ function LiveSession() {
               ],
               ["Rolling summary updated", debug.rollingSummaryUpdated],
 
-              [
-                "MEETING AUDIO pipeline",
-                companionCapture
-                  ? companionAudioFlowing
-                    ? `working — native companion (${desktopAppLabel})`
-                    : "not receiving audio yet — native companion"
-                  : meetingStatus === "active"
-                    ? "working — browser tab audio"
-                    : "not connected",
-              ],
-              [
-                "SCREEN pipeline (separate, video-only)",
-                screen.sharing ? "working — screen sharing active" : "not sharing",
-              ],
               ["Companion state", debug.companionState],
               ["Companion version / OS", `${debug.companionVersion} · ${debug.companionOs}`],
               ["Companion capture backend", debug.companionBackend],
-              ["Companion capture target", debug.companionTarget],
               ["Interviewer capture method", debug.remoteCaptureMethod],
               ["Interviewer source detected", debug.remoteSourceDetected],
               [
                 "Capture format",
                 `${debug.remoteSampleRate} Hz · ${debug.remoteChannels} ch → ${debug.processedSampleRate}`,
               ],
-              ["Audio actually flowing", debug.companionAudioFlowing],
-              ["Frames captured", String(debug.companionFramesCaptured)],
-              ["Packets sent", String(debug.companionPacketsSent)],
-              ["Bytes sent", String(debug.companionBytesSent)],
-              ["Buffer drops", String(debug.companionBufferDrops)],
               ["Echo/duplicate segments dropped", String(debug.echoSuppressed)],
-
               ["Last capture error", debug.lastCaptureError],
               ["Current transcript source", debug.lastTranscriptSource],
               ["Final segments (interviewer/me)", `${debug.remoteCount} / ${debug.localCount}`],
@@ -873,15 +796,13 @@ function LiveSession() {
       <div className="sticky bottom-0 z-20 border-t border-border bg-background/85 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/70">
         <div className="flex flex-wrap items-center gap-3">
           {/* interviewer source */}
-          {companionCapture ? (
+          {isDesktopCompanion && !forceTabFallback ? (
             <DockSource
               icon={Laptop}
               title={desktopAppLabel}
               state={
                 companionState === "capturing"
-                  ? companionAudioFlowing
-                    ? "connected"
-                    : "connecting"
+                  ? "connected"
                   : companionState === "silent"
                     ? "warning"
                     : companionState === "error"
@@ -892,46 +813,14 @@ function LiveSession() {
                         ? "connecting"
                         : "disconnected"
               }
-              statusLabel={
-                companionState === "capturing"
-                  ? !companionAudioFlowing
-                    ? "Starting capture — no audio frames yet"
-                    : isGoogleMeet
-                      ? "Google Meet audio capturing"
-                      : `Capturing ${desktopShortLabel} audio`
-                  : companionState === "connected" ||
-                      companionState === "ready" ||
-                      companionState === "stopped"
-                    ? isGoogleMeet
-                      ? "Google Meet audio ready — capture stopped"
-                      : "Companion paired — capture stopped"
-                    : (COMPANION_STATUS[companionState] ?? "Companion disconnected")
-              }
+              statusLabel={COMPANION_STATUS[companionState] ?? "Not connected"}
               meta={
                 companionHealth
-                  ? `Captured by Desktop Companion • ${companionHealth.os ?? "Desktop"} • ${companionHealth.captureBackend}`
-                  : "Captured by Desktop Companion"
+                  ? `${companionHealth.os ?? "Desktop"} • ${companionHealth.captureBackend}`
+                  : null
               }
               level={meetingLevel}
               action={
-                <div className="flex items-center gap-1.5">
-                  {companionState === "capturing" || companionState === "silent" ? (
-                    <Button size="sm" variant="outline" onClick={stopCompanionCapture}>
-                      Stop
-                    </Button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      onClick={startCompanionCapture}
-                      disabled={
-                        companionState === "not_installed" ||
-                        companionState === "disconnected" ||
-                        companionState === "pairing"
-                      }
-                    >
-                      Start meeting audio
-                    </Button>
-                  )}
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button size="sm" variant="outline">
@@ -951,11 +840,9 @@ function LiveSession() {
                       onStartCapture={startCompanionCapture}
                       onStopCapture={stopCompanionCapture}
                       onFallback={() => setForceTabFallback(true)}
-                      showTabFallback={!isGoogleMeet}
                     />
                   </PopoverContent>
                 </Popover>
-                </div>
               }
             />
           ) : (
@@ -1001,7 +888,7 @@ function LiveSession() {
 
           {needsMeetingAudio &&
           meetingStatus !== "active" &&
-          !companionCapture ? (
+          !(isDesktopCompanion && !forceTabFallback) ? (
             <Popover>
               <PopoverTrigger asChild>
                 <button
@@ -1056,7 +943,7 @@ function LiveSession() {
             }
           />
 
-          {isDesktopCompanion && !isGoogleMeet ? (
+          {isDesktopCompanion ? (
             <div
               role="tablist"
               aria-label="Meeting source"
