@@ -14,3 +14,14 @@
 - [ ] Complete a submitted sandbox card payment and verify its webhook records (two automated attempts stopped before submission).
 - [ ] Claim and verify the Stripe account before accepting live payments (user action).
 - [ ] Connect a real rewarded-ad provider and verified webhook secret before enabling rewards (provider required).
+
+## Final QA (2026-12-01)
+- [x] Run SaaS browser, entitlement, pricing, admin, and isolation checks; report failures without rewriting meeting code.
+- [x] Audit Google Meet Companion-only and separate video-only screen sharing requirements.
+- [x] Run all existing tests and inspect available production/typecheck signals (21 tests passed; automatic build OK; full typecheck/production-mode build unverified).
+- [x] Deliver final QA report with honest manual/external requirements and exact URLs.
+- [ ] Correct Google Meet tab-audio routing and missing video-only sharing; blocked by this QA request's prohibition on meeting changes.
+- [ ] Correct subscription lookup isolation, admin-owned billing queries, and entitlement bypasses; findings only in this QA pass.
+- [ ] Verify email/password signup and confirmation with a real inbox; external confirmation required.
+- [ ] Verify cancellation/payment-failure lifecycle and historical subscriptions with genuine Stripe test events; submitted payment required first.
+- [ ] Obtain fresh full typecheck and production-build results through the platform verification process.
