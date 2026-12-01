@@ -45,6 +45,7 @@ import { detectCapabilities } from "@/lib/audio/capability";
 import { formatDuration, PLATFORM_LABELS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LatencyWaterfallPanel } from "@/components/copilot/LatencyWaterfall";
+import { useSessionUsage } from "@/hooks/useSessionUsage";
 
 const COMPANION_STATUS: Record<string, string> = {
   not_installed: "Companion not detected",
@@ -97,6 +98,7 @@ function LiveSession() {
   const [remoteRoutingMode, setRemoteRoutingMode] = useState<RemoteRoutingMode>("all_remote");
   const [autoFallbackAllRemote, setAutoFallbackAllRemote] = useState(true);
   const transcriptRef = useRef<HTMLDivElement>(null);
+  const finishRef = useRef<() => Promise<void>>(async () => undefined);
   const caps = detectCapabilities();
 
   const { data: session } = useQuery({
@@ -200,6 +202,11 @@ function LiveSession() {
     answerRemoteSegment,
   } = copilot;
 
+  const usageTracker = useSessionUsage(sessionId, () => {
+    toast.message("Your available session time has ended. The meeting is being saved.");
+    void finishRef.current();
+  });
+
   const translation = useTranslation({
     segments,
     interim,
@@ -283,11 +290,22 @@ function LiveSession() {
   });
 
 
+  const startLive = async () => {
+    if (sessionState === "paused") {
+      resume();
+      return;
+    }
+    const allowed = await usageTracker.begin();
+    if (allowed) await startListening();
+  };
+
   const finish = async () => {
+    await usageTracker.sync(true);
     await endSession();
     toast.success("Session saved");
     void navigate({ to: "/history/$sessionId", params: { sessionId } });
   };
+  finishRef.current = finish;
 
   return (
     <div className="flex h-screen min-h-0 flex-col overflow-hidden">
@@ -329,6 +347,13 @@ function LiveSession() {
               <span className="ml-1 size-1.5 rounded-full bg-success" />
             ) : null}
           </Button>
+          {usageTracker.usage ? (
+            <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs text-primary" title="Server-verified remaining time">
+              {usageTracker.usage.accessType === "paid" && usageTracker.remainingSeconds >= 2147483647
+                ? "Unlimited"
+                : `${usageTracker.usage.accessType === "paid" ? "Plan" : "Demo"} ${formatDuration(usageTracker.remainingSeconds)}`}
+            </span>
+          ) : null}
           <span className="font-mono text-sm tabular-nums">{formatDuration(elapsed)}</span>
         </div>
       </header>
@@ -337,6 +362,12 @@ function LiveSession() {
         <div className="border-b border-warning/40 bg-warning/10 px-6 py-2 text-xs text-warning">
           Transcription unavailable: {stt.problem}
           {stt.scopes.length ? ` (current key scopes: ${stt.scopes.join(", ")})` : ""}
+        </div>
+      ) : null}
+
+      {usageTracker.error ? (
+        <div className="border-b border-warning/40 bg-warning/10 px-6 py-2 text-xs text-warning">
+          {usageTracker.error}
         </div>
       ) : null}
 
@@ -1099,11 +1130,11 @@ function LiveSession() {
           <div className="ml-auto flex items-center gap-2">
             {!live ? (
               <Button
-                onClick={() => void (sessionState === "paused" ? resume() : startListening())}
-                disabled={!canStart}
+                onClick={() => void startLive()}
+                disabled={!canStart || usageTracker.busy}
                 className="px-5"
               >
-                <Play className="size-4" /> {sessionState === "paused" ? "Resume" : "Go live"}
+                <Play className="size-4" /> {usageTracker.busy ? "Checking time…" : sessionState === "paused" ? "Resume" : "Go live"}
               </Button>
             ) : (
               <Button variant="outline" onClick={pause}>

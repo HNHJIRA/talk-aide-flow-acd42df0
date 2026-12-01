@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -10,10 +11,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MacDownloadButton } from "@/components/download/MacDownloadButton";
 import { listProjects, saveMeetingPrep, upsertProject } from "@/lib/copilot.functions";
+import { createBillableSession } from "@/lib/billing.functions";
+import { getStripeEnvironment } from "@/lib/stripe";
 import { detectCapabilities } from "@/lib/audio/capability";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/new-session")({
+  validateSearch: z.object({ demo: z.boolean().optional() }),
   head: () => ({
     meta: [
       { title: "New session — InterviewCopilot" },
@@ -52,6 +56,7 @@ const PLATFORMS = [
 
 function NewSession() {
   const navigate = useNavigate();
+  const { demo = false } = Route.useSearch();
   const [platform, setPlatform] = useState<string>("google_meet");
   const [role, setRole] = useState("");
   const [company, setCompany] = useState("");
@@ -104,8 +109,6 @@ function NewSession() {
   const start = async () => {
     setBusy(true);
     try {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) throw new Error("Not signed in.");
       let linkedProject = projectId || null;
       if (!linkedProject && newProject.trim()) {
         const created = await upsertProject({
@@ -114,22 +117,18 @@ function NewSession() {
         linkedProject = created?.id ?? null;
       }
 
-      const { data, error } = await supabase
-        .from("interview_sessions")
-        .insert({
-          user_id: auth.user.id,
-          title: role ? `${role}${company ? ` @ ${company}` : ""}` : "Interview session",
-          target_role: role || null,
-          company_name: company || null,
-          job_description: jobDescription || null,
-          meeting_platform: platform,
-          project_id: linkedProject,
-          resume_document_id: resume?.id ?? null,
-          status: "active",
-        })
-        .select("id")
-        .single();
-      if (error) throw error;
+      const data = await createBillableSession({
+        data: {
+          title: role ? `${role}${company ? ` @ ${company}` : ""}` : demo ? "Free demo session" : "Interview session",
+          targetRole: role || null,
+          companyName: company || null,
+          jobDescription: jobDescription || null,
+          meetingPlatform: platform,
+          projectId: linkedProject,
+          resumeDocumentId: resume?.id ?? null,
+          environment: getStripeEnvironment(),
+        },
+      });
 
       // The knowledge base is compiled BEFORE Go Live so nothing is parsed
       // during the meeting itself.
@@ -157,8 +156,15 @@ function NewSession() {
   };
 
   return (
-    <AppShell title="New session">
+    <AppShell title={demo ? "Start your free demo" : "New session"}>
       <div className="grid max-w-4xl gap-6">
+        {demo ? (
+          <div className="panel border-primary/40 bg-primary/10 p-5 text-sm">
+            <p className="font-semibold text-primary">One hour of the real product, free.</p>
+            <p className="mt-1 text-muted-foreground">Connect a real meeting—nothing is simulated. Your remaining time is enforced securely and cannot be reset by refreshing or signing out.</p>
+            <Link to="/billing" className="mt-2 inline-block text-xs text-primary underline">Check remaining demo time</Link>
+          </div>
+        ) : null}
         {!caps.meetingAudioLikely ? (
           <div className="panel border-warning/40 p-4 text-sm text-warning">
             {caps.browser} on {caps.os} can't reliably capture meeting tab audio. Use desktop Chrome over HTTPS for

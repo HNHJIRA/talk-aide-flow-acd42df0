@@ -15,6 +15,27 @@
       "when": 1796129543458,
       "tag": "0001_refine_payment_environment_and_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796129692692,
+      "tag": "0002_separate_session_payment_environments",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796129988995,
+      "tag": "0003_enforce_subscription_grace_periods",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796130246392,
+      "tag": "0004_separate_public_plan_read_policy",
+      "breakpoints": true
     }
   ]
 }

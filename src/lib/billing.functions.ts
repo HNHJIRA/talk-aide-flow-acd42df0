@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import { hasSubscriptionAccess, remainingDemoSeconds } from "@/lib/billing.rules";
 import {
   normalizeFeatures,
   type BusinessSnapshot,
@@ -73,7 +74,9 @@ function mapSubscription(row: Record<string, unknown> | null): UserSubscription 
   };
 }
 
-export const listPublicPlans = createServerFn({ method: "GET" }).handler(async (): Promise<SubscriptionPlan[]> => {
+export const listPublicPlans = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => z.object({}).passthrough().parse(input ?? {}))
+  .handler(async (): Promise<SubscriptionPlan[]> => {
   const { data, error } = await publicClient()
     .from("subscription_plans")
     .select("*")
@@ -87,12 +90,14 @@ export const listPublicPlans = createServerFn({ method: "GET" }).handler(async (
 
 export const getBusinessSnapshot = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<BusinessSnapshot> => {
+  .inputValidator((input: unknown) => z.object({ environment: z.enum(["sandbox", "live"]) }).parse(input))
+  .handler(async ({ data, context }): Promise<BusinessSnapshot> => {
     const { supabase, userId } = context;
     const [subscriptionResult, demoResult, accountResult, rewardsResult, eventsResult, usageResult] = await Promise.all([
       supabase
         .from("subscriptions")
         .select("*, plan:subscription_plans(*)")
+        .eq("environment", data.environment)
         .in("status", ["active", "trialing", "past_due", "cancelled"])
         .order("created_at", { ascending: false })
         .limit(1)
@@ -127,7 +132,7 @@ export const getBusinessSnapshot = createServerFn({ method: "GET" })
         totalSeconds,
         consumedSeconds,
         extensionSeconds,
-        remainingSeconds: Math.max(0, totalSeconds + extensionSeconds - consumedSeconds),
+        remainingSeconds: remainingDemoSeconds(consumedSeconds, extensionSeconds, totalSeconds),
       },
       accountStatus: accountResult.data?.status === "suspended" ? "suspended" : "active",
       extensionsReceived: (rewardsResult.data ?? []).reduce((sum, reward) => sum + reward.seconds_granted, 0),
@@ -144,6 +149,7 @@ const CreateSessionInput = z.object({
   meetingPlatform: z.string().max(60),
   projectId: z.string().uuid().nullable(),
   resumeDocumentId: z.string().uuid().nullable(),
+  environment: z.enum(["sandbox", "live"]),
 });
 
 export const createBillableSession = createServerFn({ method: "POST" })
@@ -161,9 +167,10 @@ export const createBillableSession = createServerFn({ method: "POST" })
     const [{ data: subscription }, { data: demo }] = await Promise.all([
       supabase
         .from("subscriptions")
-        .select("id")
-        .in("status", ["active", "trialing"])
-        .gt("current_period_end", new Date().toISOString())
+        .select("id, status, current_period_end")
+        .eq("environment", data.environment)
+        .in("status", ["active", "trialing", "past_due", "cancelled"])
+        .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
       supabase.from("demo_usage").select("*").eq("user_id", userId).maybeSingle(),
@@ -172,7 +179,8 @@ export const createBillableSession = createServerFn({ method: "POST" })
       0,
       (demo?.total_seconds ?? 3600) + (demo?.extension_seconds ?? 0) - (demo?.consumed_seconds ?? 0),
     );
-    if (!subscription && remaining <= 0) {
+    const paidAccess = subscription ? hasSubscriptionAccess(subscription.status, subscription.current_period_end) : false;
+    if (!paidAccess && remaining <= 0) {
       throw new Error("Your free hour has been used. View upgrade options or an eligible verified reward.");
     }
 
@@ -188,7 +196,8 @@ export const createBillableSession = createServerFn({ method: "POST" })
         project_id: data.projectId,
         resume_document_id: data.resumeDocumentId,
         status: "configuring",
-        access_type: subscription ? "paid" : "demo",
+        access_type: paidAccess ? "paid" : "demo",
+        payment_environment: data.environment,
       })
       .select("id")
       .single();
@@ -227,7 +236,6 @@ export const validateDiscount = createServerFn({ method: "POST" })
     z.object({ planId: z.string().uuid(), code: z.string().trim().min(2).max(60) }).parse(input),
   )
   .handler(async ({ data, context }): Promise<DiscountQuote> => {
-    const code = data.code.toUpperCase();
     const { data: planRow, error: planError } = await context.supabase
       .from("subscription_plans")
       .select("*")
@@ -236,55 +244,8 @@ export const validateDiscount = createServerFn({ method: "POST" })
       .maybeSingle();
     if (planError || !planRow) throw new Error("This plan is no longer available.");
     const plan = mapPlan(planRow as unknown as Record<string, unknown>);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: discount }, { data: applicable }, { data: redemptions }] = await Promise.all([
-      supabaseAdmin.from("discount_codes").select("*").eq("code", code).maybeSingle(),
-      supabaseAdmin.from("discount_code_plans").select("plan_id").eq("plan_id", data.planId),
-      supabaseAdmin.from("discount_redemptions").select("user_id, status").in("status", ["pending", "redeemed"]).limit(10000),
-    ]);
-    const invalid = (message: string): DiscountQuote => ({
-      valid: false,
-      code,
-      originalCents: plan.price_cents,
-      discountCents: 0,
-      finalCents: plan.price_cents,
-      currency: plan.currency,
-      message,
-    });
-    const now = Date.now();
-    if (!discount || !discount.active) return invalid("This discount code is not active.");
-    if (discount.starts_at && new Date(discount.starts_at).getTime() > now) return invalid("This discount is not available yet.");
-    if (discount.expires_at && new Date(discount.expires_at).getTime() <= now) return invalid("This discount has expired.");
-    if ((applicable ?? []).length > 0 && !(applicable ?? []).some((row) => row.plan_id === data.planId)) {
-      return invalid("This code does not apply to the selected plan.");
-    }
-    const allForCode = (redemptions ?? []).filter((row) => row.user_id === context.userId);
-    const { count: totalRedemptions } = await supabaseAdmin
-      .from("discount_redemptions")
-      .select("id", { count: "exact", head: true })
-      .eq("discount_code_id", discount.id)
-      .in("status", ["pending", "redeemed"]);
-    if (discount.usage_limit != null && (totalRedemptions ?? 0) >= discount.usage_limit) {
-      return invalid("This discount has reached its usage limit.");
-    }
-    if (allForCode.length >= discount.per_user_limit) return invalid("You have already used this discount.");
-    if (plan.price_cents < discount.minimum_amount_cents) return invalid("This plan does not meet the minimum purchase amount.");
-    if (discount.discount_type === "fixed" && discount.currency && discount.currency.toLowerCase() !== plan.currency.toLowerCase()) {
-      return invalid("This discount uses a different currency.");
-    }
-    const rawDiscount = discount.discount_type === "percentage"
-      ? Math.round(plan.price_cents * Number(discount.percentage ?? 0) / 100)
-      : Number(discount.amount_cents ?? 0);
-    const discountCents = Math.min(plan.price_cents, Math.max(0, rawDiscount));
-    return {
-      valid: true,
-      code,
-      originalCents: plan.price_cents,
-      discountCents,
-      finalCents: plan.price_cents - discountCents,
-      currency: plan.currency,
-      message: `${code} applied.`,
-    };
+    const { calculateDiscountForUser } = await import("@/lib/discounts.server");
+    return calculateDiscountForUser(plan, context.userId, data.code);
   });
 
 export const getRewardedAdAvailability = createServerFn({ method: "GET" })
@@ -316,7 +277,7 @@ export const recordAdIntent = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { data: id, error } = await context.supabase.rpc("record_ad_intent", {
-      p_session_id: data.sessionId,
+      p_session_id: data.sessionId as string,
       p_provider: data.provider,
       p_event_type: data.eventType,
     });

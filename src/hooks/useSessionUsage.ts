@@ -4,6 +4,7 @@ import type { UsageResult } from "@/lib/billing.types";
 
 export function useSessionUsage(sessionId: string, onExhausted: () => void) {
   const [usage, setUsage] = useState<UsageResult | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const startedRef = useRef(false);
@@ -14,6 +15,7 @@ export function useSessionUsage(sessionId: string, onExhausted: () => void) {
 
   const apply = useCallback((result: UsageResult) => {
     setUsage(result);
+    setRemainingSeconds(result.remainingSeconds);
     if (result.exhausted && !exhaustedRef.current) {
       exhaustedRef.current = true;
       onExhaustedRef.current();
@@ -59,5 +61,11 @@ export function useSessionUsage(sessionId: string, onExhausted: () => void) {
     return () => window.clearInterval(timer);
   }, [sync, usage?.allowed]);
 
-  return { usage, busy, error, begin, sync, started: startedRef.current };
+  useEffect(() => {
+    if (!usage?.allowed || usage.remainingSeconds >= 2147483647) return;
+    const timer = window.setInterval(() => setRemainingSeconds((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [usage?.allowed, usage?.remainingSeconds]);
+
+  return { usage, remainingSeconds, busy, error, begin, sync, started: startedRef.current };
 }

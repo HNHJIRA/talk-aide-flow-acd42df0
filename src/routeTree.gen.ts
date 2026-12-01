@@ -13,19 +13,34 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DownloadRouteImport } from './routes/download'
+import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedBillingRouteImport } from './routes/_authenticated/billing'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authenticated/documents'
+import { Route as AuthenticatedHelpRouteImport } from './routes/_authenticated/help'
 import { Route as AuthenticatedNewSessionRouteImport } from './routes/_authenticated/new-session'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as ApiAnswerStreamRouteImport } from './routes/api/answer-stream'
 import { Route as ApiLiveAnswerRouteImport } from './routes/api/live-answer'
 import { Route as ApiStreamCanaryRouteImport } from './routes/api/stream-canary'
+import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
+import { Route as AuthenticatedAdminAdsRouteImport } from './routes/_authenticated/admin/ads'
+import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authenticated/admin/analytics'
 import { Route as AuthenticatedAdminDesktopReleasesRouteImport } from './routes/_authenticated/admin/desktop-releases'
+import { Route as AuthenticatedAdminDiscountsRouteImport } from './routes/_authenticated/admin/discounts'
+import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin/plans'
+import { Route as AuthenticatedAdminSessionsRouteImport } from './routes/_authenticated/admin/sessions'
+import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin/settings'
+import { Route as AuthenticatedAdminSubscriptionsRouteImport } from './routes/_authenticated/admin/subscriptions'
+import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
 import { Route as AuthenticatedHistoryIndexRouteImport } from './routes/_authenticated/history.index'
 import { Route as AuthenticatedHistorySessionIdRouteImport } from './routes/_authenticated/history.$sessionId'
 import { Route as AuthenticatedSessionSessionIdRouteImport } from './routes/_authenticated/session.$sessionId'
 import { Route as ApiPublicDesktopReleaseRouteImport } from './routes/api/public/desktop-release'
+import { Route as ApiPublicAdsRewardRouteImport } from './routes/api/public/ads/reward'
 import { Route as ApiPublicCompanionPairRouteImport } from './routes/api/public/companion/pair'
+import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +61,21 @@ const DownloadRoute = DownloadRouteImport.update({
   path: '/download',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBillingRoute = AuthenticatedBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -54,6 +84,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
 const AuthenticatedDocumentsRoute = AuthenticatedDocumentsRouteImport.update({
   id: '/documents',
   path: '/documents',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedHelpRoute = AuthenticatedHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedNewSessionRoute = AuthenticatedNewSessionRouteImport.update({
@@ -81,12 +116,62 @@ const ApiStreamCanaryRoute = ApiStreamCanaryRouteImport.update({
   path: '/api/stream-canary',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminAdsRoute = AuthenticatedAdminAdsRouteImport.update({
+  id: '/admin/ads',
+  path: '/admin/ads',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminAnalyticsRoute =
+  AuthenticatedAdminAnalyticsRouteImport.update({
+    id: '/admin/analytics',
+    path: '/admin/analytics',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminDesktopReleasesRoute =
   AuthenticatedAdminDesktopReleasesRouteImport.update({
     id: '/admin/desktop-releases',
     path: '/admin/desktop-releases',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminDiscountsRoute =
+  AuthenticatedAdminDiscountsRouteImport.update({
+    id: '/admin/discounts',
+    path: '/admin/discounts',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
+  id: '/admin/plans',
+  path: '/admin/plans',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminSessionsRoute =
+  AuthenticatedAdminSessionsRouteImport.update({
+    id: '/admin/sessions',
+    path: '/admin/sessions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminSettingsRoute =
+  AuthenticatedAdminSettingsRouteImport.update({
+    id: '/admin/settings',
+    path: '/admin/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminSubscriptionsRoute =
+  AuthenticatedAdminSubscriptionsRouteImport.update({
+    id: '/admin/subscriptions',
+    path: '/admin/subscriptions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
+  id: '/admin/users',
+  path: '/admin/users',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedHistoryIndexRoute =
   AuthenticatedHistoryIndexRouteImport.update({
     id: '/history/',
@@ -110,47 +195,88 @@ const ApiPublicDesktopReleaseRoute = ApiPublicDesktopReleaseRouteImport.update({
   path: '/api/public/desktop-release',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAdsRewardRoute = ApiPublicAdsRewardRouteImport.update({
+  id: '/api/public/ads/reward',
+  path: '/api/public/ads/reward',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCompanionPairRoute = ApiPublicCompanionPairRouteImport.update({
   id: '/api/public/companion/pair',
   path: '/api/public/companion/pair',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPaymentsWebhookRoute =
+  ApiPublicPaymentsWebhookRouteImport.update({
+    id: '/api/public/payments/webhook',
+    path: '/api/public/payments/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/download': typeof DownloadRoute
+  '/pricing': typeof PricingRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/billing': typeof AuthenticatedBillingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/documents': typeof AuthenticatedDocumentsRoute
+  '/help': typeof AuthenticatedHelpRoute
   '/new-session': typeof AuthenticatedNewSessionRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/api/answer-stream': typeof ApiAnswerStreamRoute
   '/api/live-answer': typeof ApiLiveAnswerRoute
   '/api/stream-canary': typeof ApiStreamCanaryRoute
+  '/admin/ads': typeof AuthenticatedAdminAdsRoute
+  '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/desktop-releases': typeof AuthenticatedAdminDesktopReleasesRoute
+  '/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
+  '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/sessions': typeof AuthenticatedAdminSessionsRoute
+  '/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/history/$sessionId': typeof AuthenticatedHistorySessionIdRoute
   '/session/$sessionId': typeof AuthenticatedSessionSessionIdRoute
   '/api/public/desktop-release': typeof ApiPublicDesktopReleaseRoute
+  '/admin/': typeof AuthenticatedAdminIndexRoute
   '/history/': typeof AuthenticatedHistoryIndexRoute
+  '/api/public/ads/reward': typeof ApiPublicAdsRewardRoute
   '/api/public/companion/pair': typeof ApiPublicCompanionPairRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/download': typeof DownloadRoute
+  '/pricing': typeof PricingRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/billing': typeof AuthenticatedBillingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/documents': typeof AuthenticatedDocumentsRoute
+  '/help': typeof AuthenticatedHelpRoute
   '/new-session': typeof AuthenticatedNewSessionRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/api/answer-stream': typeof ApiAnswerStreamRoute
   '/api/live-answer': typeof ApiLiveAnswerRoute
   '/api/stream-canary': typeof ApiStreamCanaryRoute
+  '/admin/ads': typeof AuthenticatedAdminAdsRoute
+  '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/desktop-releases': typeof AuthenticatedAdminDesktopReleasesRoute
+  '/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
+  '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/sessions': typeof AuthenticatedAdminSessionsRoute
+  '/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/history/$sessionId': typeof AuthenticatedHistorySessionIdRoute
   '/session/$sessionId': typeof AuthenticatedSessionSessionIdRoute
   '/api/public/desktop-release': typeof ApiPublicDesktopReleaseRoute
+  '/admin': typeof AuthenticatedAdminIndexRoute
   '/history': typeof AuthenticatedHistoryIndexRoute
+  '/api/public/ads/reward': typeof ApiPublicAdsRewardRoute
   '/api/public/companion/pair': typeof ApiPublicCompanionPairRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -158,19 +284,34 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/download': typeof DownloadRoute
+  '/pricing': typeof PricingRoute
+  '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/billing': typeof AuthenticatedBillingRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/documents': typeof AuthenticatedDocumentsRoute
+  '/_authenticated/help': typeof AuthenticatedHelpRoute
   '/_authenticated/new-session': typeof AuthenticatedNewSessionRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/api/answer-stream': typeof ApiAnswerStreamRoute
   '/api/live-answer': typeof ApiLiveAnswerRoute
   '/api/stream-canary': typeof ApiStreamCanaryRoute
+  '/_authenticated/admin/ads': typeof AuthenticatedAdminAdsRoute
+  '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/_authenticated/admin/desktop-releases': typeof AuthenticatedAdminDesktopReleasesRoute
+  '/_authenticated/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
+  '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/_authenticated/admin/sessions': typeof AuthenticatedAdminSessionsRoute
+  '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/_authenticated/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/history/$sessionId': typeof AuthenticatedHistorySessionIdRoute
   '/_authenticated/session/$sessionId': typeof AuthenticatedSessionSessionIdRoute
   '/api/public/desktop-release': typeof ApiPublicDesktopReleaseRoute
+  '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/history/': typeof AuthenticatedHistoryIndexRoute
+  '/api/public/ads/reward': typeof ApiPublicAdsRewardRoute
   '/api/public/companion/pair': typeof ApiPublicCompanionPairRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -178,56 +319,101 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/download'
+    | '/pricing'
+    | '/account'
+    | '/billing'
     | '/dashboard'
     | '/documents'
+    | '/help'
     | '/new-session'
     | '/settings'
     | '/api/answer-stream'
     | '/api/live-answer'
     | '/api/stream-canary'
+    | '/admin/ads'
+    | '/admin/analytics'
     | '/admin/desktop-releases'
+    | '/admin/discounts'
+    | '/admin/plans'
+    | '/admin/sessions'
+    | '/admin/settings'
+    | '/admin/subscriptions'
+    | '/admin/users'
     | '/history/$sessionId'
     | '/session/$sessionId'
     | '/api/public/desktop-release'
+    | '/admin/'
     | '/history/'
+    | '/api/public/ads/reward'
     | '/api/public/companion/pair'
+    | '/api/public/payments/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/download'
+    | '/pricing'
+    | '/account'
+    | '/billing'
     | '/dashboard'
     | '/documents'
+    | '/help'
     | '/new-session'
     | '/settings'
     | '/api/answer-stream'
     | '/api/live-answer'
     | '/api/stream-canary'
+    | '/admin/ads'
+    | '/admin/analytics'
     | '/admin/desktop-releases'
+    | '/admin/discounts'
+    | '/admin/plans'
+    | '/admin/sessions'
+    | '/admin/settings'
+    | '/admin/subscriptions'
+    | '/admin/users'
     | '/history/$sessionId'
     | '/session/$sessionId'
     | '/api/public/desktop-release'
+    | '/admin'
     | '/history'
+    | '/api/public/ads/reward'
     | '/api/public/companion/pair'
+    | '/api/public/payments/webhook'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/download'
+    | '/pricing'
+    | '/_authenticated/account'
+    | '/_authenticated/billing'
     | '/_authenticated/dashboard'
     | '/_authenticated/documents'
+    | '/_authenticated/help'
     | '/_authenticated/new-session'
     | '/_authenticated/settings'
     | '/api/answer-stream'
     | '/api/live-answer'
     | '/api/stream-canary'
+    | '/_authenticated/admin/ads'
+    | '/_authenticated/admin/analytics'
     | '/_authenticated/admin/desktop-releases'
+    | '/_authenticated/admin/discounts'
+    | '/_authenticated/admin/plans'
+    | '/_authenticated/admin/sessions'
+    | '/_authenticated/admin/settings'
+    | '/_authenticated/admin/subscriptions'
+    | '/_authenticated/admin/users'
     | '/_authenticated/history/$sessionId'
     | '/_authenticated/session/$sessionId'
     | '/api/public/desktop-release'
+    | '/_authenticated/admin/'
     | '/_authenticated/history/'
+    | '/api/public/ads/reward'
     | '/api/public/companion/pair'
+    | '/api/public/payments/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -235,11 +421,14 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   DownloadRoute: typeof DownloadRoute
+  PricingRoute: typeof PricingRoute
   ApiAnswerStreamRoute: typeof ApiAnswerStreamRoute
   ApiLiveAnswerRoute: typeof ApiLiveAnswerRoute
   ApiStreamCanaryRoute: typeof ApiStreamCanaryRoute
   ApiPublicDesktopReleaseRoute: typeof ApiPublicDesktopReleaseRoute
+  ApiPublicAdsRewardRoute: typeof ApiPublicAdsRewardRoute
   ApiPublicCompanionPairRoute: typeof ApiPublicCompanionPairRoute
+  ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -272,6 +461,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/billing': {
+      id: '/_authenticated/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof AuthenticatedBillingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -284,6 +494,13 @@ declare module '@tanstack/react-router' {
       path: '/documents'
       fullPath: '/documents'
       preLoaderRoute: typeof AuthenticatedDocumentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/help': {
+      id: '/_authenticated/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof AuthenticatedHelpRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/new-session': {
@@ -321,11 +538,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStreamCanaryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin/': {
+      id: '/_authenticated/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/ads': {
+      id: '/_authenticated/admin/ads'
+      path: '/admin/ads'
+      fullPath: '/admin/ads'
+      preLoaderRoute: typeof AuthenticatedAdminAdsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/analytics': {
+      id: '/_authenticated/admin/analytics'
+      path: '/admin/analytics'
+      fullPath: '/admin/analytics'
+      preLoaderRoute: typeof AuthenticatedAdminAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/desktop-releases': {
       id: '/_authenticated/admin/desktop-releases'
       path: '/admin/desktop-releases'
       fullPath: '/admin/desktop-releases'
       preLoaderRoute: typeof AuthenticatedAdminDesktopReleasesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/discounts': {
+      id: '/_authenticated/admin/discounts'
+      path: '/admin/discounts'
+      fullPath: '/admin/discounts'
+      preLoaderRoute: typeof AuthenticatedAdminDiscountsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/plans': {
+      id: '/_authenticated/admin/plans'
+      path: '/admin/plans'
+      fullPath: '/admin/plans'
+      preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/sessions': {
+      id: '/_authenticated/admin/sessions'
+      path: '/admin/sessions'
+      fullPath: '/admin/sessions'
+      preLoaderRoute: typeof AuthenticatedAdminSessionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/settings': {
+      id: '/_authenticated/admin/settings'
+      path: '/admin/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/subscriptions': {
+      id: '/_authenticated/admin/subscriptions'
+      path: '/admin/subscriptions'
+      fullPath: '/admin/subscriptions'
+      preLoaderRoute: typeof AuthenticatedAdminSubscriptionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/users': {
+      id: '/_authenticated/admin/users'
+      path: '/admin/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/history/': {
@@ -356,6 +636,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicDesktopReleaseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/ads/reward': {
+      id: '/api/public/ads/reward'
+      path: '/api/public/ads/reward'
+      fullPath: '/api/public/ads/reward'
+      preLoaderRoute: typeof ApiPublicAdsRewardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/companion/pair': {
       id: '/api/public/companion/pair'
       path: '/api/public/companion/pair'
@@ -363,29 +650,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCompanionPairRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/payments/webhook': {
+      id: '/api/public/payments/webhook'
+      path: '/api/public/payments/webhook'
+      fullPath: '/api/public/payments/webhook'
+      preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedBillingRoute: typeof AuthenticatedBillingRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDocumentsRoute: typeof AuthenticatedDocumentsRoute
+  AuthenticatedHelpRoute: typeof AuthenticatedHelpRoute
   AuthenticatedNewSessionRoute: typeof AuthenticatedNewSessionRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedAdminAdsRoute: typeof AuthenticatedAdminAdsRoute
+  AuthenticatedAdminAnalyticsRoute: typeof AuthenticatedAdminAnalyticsRoute
   AuthenticatedAdminDesktopReleasesRoute: typeof AuthenticatedAdminDesktopReleasesRoute
+  AuthenticatedAdminDiscountsRoute: typeof AuthenticatedAdminDiscountsRoute
+  AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
+  AuthenticatedAdminSessionsRoute: typeof AuthenticatedAdminSessionsRoute
+  AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
+  AuthenticatedAdminSubscriptionsRoute: typeof AuthenticatedAdminSubscriptionsRoute
+  AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedHistorySessionIdRoute: typeof AuthenticatedHistorySessionIdRoute
   AuthenticatedSessionSessionIdRoute: typeof AuthenticatedSessionSessionIdRoute
+  AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedHistoryIndexRoute: typeof AuthenticatedHistoryIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedBillingRoute: AuthenticatedBillingRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDocumentsRoute: AuthenticatedDocumentsRoute,
+  AuthenticatedHelpRoute: AuthenticatedHelpRoute,
   AuthenticatedNewSessionRoute: AuthenticatedNewSessionRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedAdminAdsRoute: AuthenticatedAdminAdsRoute,
+  AuthenticatedAdminAnalyticsRoute: AuthenticatedAdminAnalyticsRoute,
   AuthenticatedAdminDesktopReleasesRoute:
     AuthenticatedAdminDesktopReleasesRoute,
+  AuthenticatedAdminDiscountsRoute: AuthenticatedAdminDiscountsRoute,
+  AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
+  AuthenticatedAdminSessionsRoute: AuthenticatedAdminSessionsRoute,
+  AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
+  AuthenticatedAdminSubscriptionsRoute: AuthenticatedAdminSubscriptionsRoute,
+  AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
   AuthenticatedHistorySessionIdRoute: AuthenticatedHistorySessionIdRoute,
   AuthenticatedSessionSessionIdRoute: AuthenticatedSessionSessionIdRoute,
+  AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedHistoryIndexRoute: AuthenticatedHistoryIndexRoute,
 }
 
@@ -397,11 +715,14 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   DownloadRoute: DownloadRoute,
+  PricingRoute: PricingRoute,
   ApiAnswerStreamRoute: ApiAnswerStreamRoute,
   ApiLiveAnswerRoute: ApiLiveAnswerRoute,
   ApiStreamCanaryRoute: ApiStreamCanaryRoute,
   ApiPublicDesktopReleaseRoute: ApiPublicDesktopReleaseRoute,
+  ApiPublicAdsRewardRoute: ApiPublicAdsRewardRoute,
   ApiPublicCompanionPairRoute: ApiPublicCompanionPairRoute,
+  ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

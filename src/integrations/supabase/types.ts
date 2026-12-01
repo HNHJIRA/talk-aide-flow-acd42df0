@@ -779,6 +779,7 @@ export type Database = {
           job_description: string | null
           language: string
           meeting_platform: string
+          payment_environment: string
           project_id: string | null
           resume_document_id: string | null
           rolling_summary: string | null
@@ -808,6 +809,7 @@ export type Database = {
           job_description?: string | null
           language?: string
           meeting_platform?: string
+          payment_environment?: string
           project_id?: string | null
           resume_document_id?: string | null
           rolling_summary?: string | null
@@ -836,6 +838,7 @@ export type Database = {
           job_description?: string | null
           language?: string
           meeting_platform?: string
+          payment_environment?: string
           project_id?: string | null
           resume_document_id?: string | null
           rolling_summary?: string | null
@@ -1506,6 +1509,36 @@ export type Database = {
     }
     Functions: {
       begin_session_usage: { Args: { p_session_id: string }; Returns: Json }
+      current_billable_subscription: {
+        Args: { p_environment: string; p_user_id: string }
+        Returns: {
+          cancel_at_period_end: boolean
+          cancelled_at: string | null
+          created_at: string
+          currency: string
+          current_period_end: string | null
+          current_period_start: string | null
+          environment: string
+          id: string
+          interval_count: number
+          interval_unit: string
+          plan_id: string | null
+          price_cents: number
+          price_id: string | null
+          product_id: string | null
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "subscriptions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       grant_verified_ad_reward: {
         Args: {
           p_extension_seconds: number
