@@ -79,6 +79,7 @@ async fn health(State(state): State<Shared>, headers: HeaderMap) -> Response {
         "productName": "InterviewCopilot Companion",
         "version": crate::state::COMPANION_VERSION,
         "protocolVersion": crate::state::BRIDGE_PROTOCOL_VERSION,
+        "supportedTargets": if crate::platform::os_key() == "macos" { vec!["google_meet", "zoom", "teams", "system"] } else { vec!["zoom", "teams", "system"] },
         "os": crate::platform::os_key(),
         "platform": crate::platform::os_key(),
         "captureBackend": crate::platform::backend_name(),
@@ -200,6 +201,11 @@ async fn handle_socket(socket: WebSocket, state: Shared) {
 
         match kind {
             "start_capture" => {
+                let raw_target = value.get("target").and_then(|v| v.as_str()).unwrap_or("");
+                if !matches!(raw_target, "google_meet" | "zoom" | "teams" | "system") {
+                    let _ = local_tx.send(Message::Text(json!({"type":"error","message":"Unsupported capture target"}).to_string())).await;
+                    continue;
+                }
                 let target = value
                     .get("target")
                     .and_then(|v| v.as_str())

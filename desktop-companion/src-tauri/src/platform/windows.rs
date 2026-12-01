@@ -97,6 +97,9 @@ impl AudioCaptureBackend for WasapiBackend {
     }
 
     fn start(&self, target: CaptureTarget) -> Result<StartedCapture> {
+        if target == CaptureTarget::GoogleMeet {
+            return Err(anyhow!("Google Meet (Chrome) requires the macOS Desktop Companion."));
+        }
         let zoom = detect_zoom();
         let teams = detect_teams();
         let app = match target {
@@ -104,6 +107,7 @@ impl AudioCaptureBackend for WasapiBackend {
             _ => &zoom,
         };
         let (capture_method, capture_target, detection) = match target {
+            CaptureTarget::GoogleMeet => return Err(anyhow!("Google Meet (Chrome) requires macOS.")),
             CaptureTarget::Teams if teams.running => (
                 // Windows loopback is system-wide: honest about the mix.
                 "WASAPI SYSTEM LOOPBACK",

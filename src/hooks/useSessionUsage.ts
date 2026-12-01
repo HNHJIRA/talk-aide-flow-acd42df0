@@ -30,7 +30,7 @@ export function useSessionUsage(sessionId: string, onExhausted: () => void) {
       const result = await beginSessionUsage({ data: { sessionId } });
       startedRef.current = true;
       apply(result);
-      return true;
+      return result.allowed && result.remainingSeconds > 0;
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Your usage allowance could not be checked.";
       setError(message);

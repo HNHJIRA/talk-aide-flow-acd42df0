@@ -24,9 +24,12 @@ export const QUESTION_CATEGORIES = [
 
 export const createSttSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
+  .inputValidator((input: unknown) => z.object({ sessionId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { requireSessionEntitlement } = await import("@/lib/entitlement.server");
+    const remaining = await requireSessionEntitlement(context.supabase, context.userId, data.sessionId);
     const { mintDeepgramKey } = await import("@/lib/copilot.server");
-    return mintDeepgramKey();
+    return mintDeepgramKey(Math.min(300, remaining));
   });
 
 export const sttDiagnostics = createServerFn({ method: "POST" })
@@ -39,9 +42,11 @@ export const sttDiagnostics = createServerFn({ method: "POST" })
 export const runPrerecordedDiarization = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ wavBase64: z.string().min(1).max(3_000_000) }).parse(input),
+    z.object({ sessionId: z.string().uuid(), wavBase64: z.string().min(1).max(3_000_000) }).parse(input),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { requireSessionEntitlement } = await import("@/lib/entitlement.server");
+    await requireSessionEntitlement(context.supabase, context.userId, data.sessionId);
     const { analyzePrerecordedDiarization } = await import("@/lib/copilot.server");
     return analyzePrerecordedDiarization(data.wavBase64);
   });
@@ -52,6 +57,7 @@ export const sttConfigured = createServerFn({ method: "GET" }).handler(async () 
 }));
 
 const DetectInput = z.object({
+  sessionId: z.string().uuid(),
   text: z.string().min(1).max(2000),
   recentContext: z.string().max(4000).default(""),
 });
@@ -59,7 +65,9 @@ const DetectInput = z.object({
 export const detectQuestion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => DetectInput.parse(input))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { requireSessionEntitlement } = await import("@/lib/entitlement.server");
+    await requireSessionEntitlement(context.supabase, context.userId, data.sessionId);
     const { GATEWAY_URL, FAST_MODEL, lovableAiHeaders } = await import("@/lib/copilot.server");
     const res = await fetch(GATEWAY_URL, {
       method: "POST",
@@ -222,6 +230,8 @@ export const primeLiveContext = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => PrimeInput.parse(input))
   .handler(async ({ data, context }) => {
+    const { requireSessionEntitlement } = await import("@/lib/entitlement.server");
+    await requireSessionEntitlement(context.supabase, context.userId, data.sessionId);
     const { getLiveSessionContext, retrieveLiveContext, serviceClient } = await import(
       "@/lib/copilot.server"
     );
@@ -247,6 +257,8 @@ export const prefetchContext = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => PrefetchInput.parse(input))
   .handler(async ({ data, context }) => {
+    const { requireSessionEntitlement } = await import("@/lib/entitlement.server");
+    await requireSessionEntitlement(context.supabase, context.userId, data.sessionId);
     const { getLiveSessionContext, retrieveLiveContext, storePrefetchedContext, serviceClient } =
       await import("@/lib/copilot.server");
     const db = serviceClient();

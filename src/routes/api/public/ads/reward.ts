@@ -13,7 +13,7 @@ async function validSignature(request: Request, body: string): Promise<boolean> 
   const signature = request.headers.get("x-ad-signature");
   const timestamp = request.headers.get("x-ad-timestamp");
   if (!secret || !signature || !timestamp) return false;
-  if (Math.abs(Date.now() - Number(timestamp)) > 300_000) return false;
+  if (!Number.isFinite(Number(timestamp)) || Math.abs(Date.now() - Number(timestamp)) > 300_000) return false;
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
@@ -45,8 +45,8 @@ export const Route = createFileRoute("/api/public/ads/reward")({
             .select("value")
             .eq("key", "rewarded_ads")
             .maybeSingle();
-          const config = settings?.value as { enabled?: boolean; extension_seconds?: number } | undefined;
-          if (!config?.enabled) return Response.json({ error: "Rewards are disabled" }, { status: 403 });
+          const config = settings?.value as { enabled?: boolean; provider?: string; extension_seconds?: number } | undefined;
+          if (!config?.enabled || !config.provider || config.provider === "not_configured" || data.provider !== config.provider) return Response.json({ error: "Verified provider is not enabled" }, { status: 403 });
           const { data: reward, error } = await supabaseAdmin.rpc("grant_verified_ad_reward", {
             p_user_id: data.userId,
             p_session_id: (data.sessionId ?? null) as string,

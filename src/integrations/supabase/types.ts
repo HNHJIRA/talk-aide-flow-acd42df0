@@ -179,12 +179,15 @@ export type Database = {
         Row: {
           amount_cents: number
           currency: string
+          environment: string
           event_type: string
           id: string
           metadata: NonNullable<Json>
           occurred_at: string
+          reconciled_at_ms: number
           status: string
           stripe_event_id: string | null
+          stripe_invoice_id: string | null
           subscription_id: string | null
           user_id: string
         }
@@ -192,24 +195,30 @@ export type Database = {
         Insert: {
           amount_cents?: number
           currency?: string
+          environment?: string
           event_type: string
           id?: string
           metadata?: NonNullable<Json>
           occurred_at?: string
+          reconciled_at_ms?: number
           status: string
           stripe_event_id?: string | null
+          stripe_invoice_id?: string | null
           subscription_id?: string | null
           user_id: string
         }
         Update: {
           amount_cents?: number
           currency?: string
+          environment?: string
           event_type?: string
           id?: string
           metadata?: NonNullable<Json>
           occurred_at?: string
+          reconciled_at_ms?: number
           status?: string
           stripe_event_id?: string | null
+          stripe_invoice_id?: string | null
           subscription_id?: string | null
           user_id?: string
         }
@@ -1174,6 +1183,7 @@ export type Database = {
       stripe_customers: {
         Row: {
           created_at: string
+          environment: string
           id: string
           stripe_customer_id: string
           updated_at: string
@@ -1182,6 +1192,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          environment?: string
           id?: string
           stripe_customer_id: string
           updated_at?: string
@@ -1189,6 +1200,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          environment?: string
           id?: string
           stripe_customer_id?: string
           updated_at?: string
@@ -1198,6 +1210,7 @@ export type Database = {
       }
       stripe_webhook_events: {
         Row: {
+          environment: string
           event_id: string
           event_type: string
           metadata: NonNullable<Json>
@@ -1205,12 +1218,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          environment?: string
           event_id: string
           event_type: string
           metadata?: NonNullable<Json>
           processed_at?: string
         }
         Update: {
+          environment?: string
           event_id?: string
           event_type?: string
           metadata?: NonNullable<Json>
@@ -1298,6 +1313,7 @@ export type Database = {
           price_cents: number
           price_id: string | null
           product_id: string | null
+          reconciled_at_ms: number
           status: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -1320,6 +1336,7 @@ export type Database = {
           price_cents?: number
           price_id?: string | null
           product_id?: string | null
+          reconciled_at_ms?: number
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -1341,6 +1358,7 @@ export type Database = {
           price_cents?: number
           price_id?: string | null
           product_id?: string | null
+          reconciled_at_ms?: number
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -1508,7 +1526,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_verified_payment_event: {
+        Args: {
+          p_discount?: Json
+          p_environment: string
+          p_event_id: string
+          p_event_type: string
+          p_invoice?: Json
+          p_snapshot_ms: number
+          p_subscription?: Json
+        }
+        Returns: Json
+      }
       begin_session_usage: { Args: { p_session_id: string }; Returns: Json }
+      check_session_entitlement: {
+        Args: { p_session_id: string; p_user_id?: string }
+        Returns: Json
+      }
       current_billable_subscription: {
         Args: { p_environment: string; p_user_id: string }
         Returns: {
@@ -1526,6 +1560,7 @@ export type Database = {
           price_cents: number
           price_id: string | null
           product_id: string | null
+          reconciled_at_ms: number
           status: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null

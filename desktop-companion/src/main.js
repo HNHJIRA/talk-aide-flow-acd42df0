@@ -33,7 +33,8 @@ function render(s) {
 
   const f = s.format ?? {};
   $("method").textContent = f.captureMethod && f.captureMethod !== "none" ? f.captureMethod : "—";
-  $("source").textContent =
+  $("target").value = s.preferredTarget ?? $("target").value;
+  $("source").textContent = f.captureTarget === "google_meet_application_audio" ? "Companion / Google Meet" :
     f.sourceProcess ?? (f.deviceName ?? f.device_name ?? (s.sourceDetection ?? "—"));
   $("native").textContent = f.nativeSampleRate
     ? `${f.nativeSampleRate} Hz · ${f.nativeChannels} ch · ${f.nativeFormat ?? ""}`

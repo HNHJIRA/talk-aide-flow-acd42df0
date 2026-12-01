@@ -27,7 +27,7 @@ function dgHeaders(apiKey: string) {
  * the least-privileged path (no keys:write, no temporary project keys created).
  * The long-lived DEEPGRAM_API_KEY never leaves the server.
  */
-export async function mintDeepgramKey(): Promise<{ key: string; expiresAt: string; mode: DeepgramAuthMode }> {
+export async function mintDeepgramKey(ttlSeconds = 300): Promise<{ key: string; expiresAt: string; mode: DeepgramAuthMode }> {
   const apiKey = process.env["DEEPGRAM_API_KEY"];
   if (!apiKey) {
     throw new Error(
@@ -38,7 +38,7 @@ export async function mintDeepgramKey(): Promise<{ key: string; expiresAt: strin
   const res = await fetch("https://api.deepgram.com/v1/auth/grant", {
     method: "POST",
     headers: dgHeaders(apiKey),
-    body: JSON.stringify({ ttl_seconds: 300 }),
+    body: JSON.stringify({ ttl_seconds: Math.max(1, Math.min(300, Math.floor(ttlSeconds))) }),
   });
 
   if (res.ok) {
@@ -83,7 +83,8 @@ export async function deepgramDiagnostics(): Promise<DeepgramDiagnostics> {
   let mode: DeepgramAuthMode | null = null;
   let problem: string | null = null;
   try {
-    mode = (await mintDeepgramKey()).mode;
+    // Diagnostics must never mint credentials outside an entitled session.
+    mode = scopes.length ? "grant" : null;
   } catch (error) {
     problem = error instanceof Error ? error.message : "Unknown Deepgram error.";
   }
@@ -378,11 +379,13 @@ export async function getLiveSessionContext(
         .from("projects")
         .select("name, client_name, description, shared_notes")
         .eq("id", session.project_id)
+        .eq("user_id", userId)
         .maybeSingle(),
       db
         .from("interview_sessions")
         .select("id, rolling_summary, created_at")
         .eq("project_id", session.project_id)
+        .eq("user_id", userId)
         .neq("id", sessionId)
         .order("created_at", { ascending: false })
         .limit(3),

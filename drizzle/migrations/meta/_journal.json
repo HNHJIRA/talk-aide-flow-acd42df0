@@ -43,6 +43,34 @@
       "when": 1796130830314,
       "tag": "0005_fix_empty_subscription_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796132516598,
+      "tag": "0006_secure_current_user_entitlements",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796132600754,
+      "tag": "0007_isolate_stripe_environments_and_atomic_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796132951464,
+      "tag": "0008_harden_verified_rewards_and_event_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796133220898,
+      "tag": "0009_serialize_session_usage_and_prevent_restarts",
+      "breakpoints": true
     }
   ]
 }

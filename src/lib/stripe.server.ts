@@ -87,7 +87,7 @@ export async function verifyWebhook(req: Request, env: StripeEnv): Promise<Strip
   }
   if (!timestamp || v1Signatures.length === 0) throw new Error("Invalid signature format");
   const age = Math.abs(Date.now() / 1000 - Number(timestamp));
-  if (age > 300) throw new Error("Webhook timestamp too old");
+  if (!Number.isFinite(age) || age > 300) throw new Error("Webhook timestamp too old");
 
   const key = await crypto.subtle.importKey(
     "raw",

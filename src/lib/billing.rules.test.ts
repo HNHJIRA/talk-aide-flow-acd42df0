@@ -39,11 +39,18 @@ describe("subscription access", () => {
     expect(hasSubscriptionAccess("past_due", "2026-12-15T00:00:00Z", now)).toBe(true);
     expect(hasSubscriptionAccess("past_due", "2026-11-15T00:00:00Z", now)).toBe(false);
   });
+
+  it("requires an actual paid-period end for cancelled and failed-payment grace", () => {
+    expect(hasSubscriptionAccess("cancelled", null, now)).toBe(false);
+    expect(hasSubscriptionAccess("past_due", null, now)).toBe(false);
+    expect(hasSubscriptionAccess("active", "not-a-date", now)).toBe(false);
+  });
 });
 
 describe("server discount arithmetic", () => {
   it("applies SAVE20 to the $2 monthly price as a 40-cent discount", () => {
     expect(calculateDiscountAmount(200, { type: "percentage", percentage: 20 })).toBe(40);
+    expect(200 - calculateDiscountAmount(200, { type: "percentage", percentage: 20 })).toBe(160);
   });
 
   it("never makes a fixed-discount checkout negative", () => {

@@ -66,7 +66,7 @@ export function CompanionPanel({
   onConnect: (bridgeToken: string) => Promise<boolean>;
   onStartCapture: () => void;
   onStopCapture: () => void;
-  onFallback: () => void;
+  onFallback?: () => void;
   embedded?: boolean;
 }) {
 
@@ -155,6 +155,11 @@ export function CompanionPanel({
         </div>
       ) : null}
 
+      <dl className="mt-3 text-xs text-muted-foreground">
+        <dt>Preferred source</dt><dd className="font-medium text-foreground">{appLabel}</dd>
+        <dt className="mt-2">Source</dt><dd>{appLabel === "Google Meet (Chrome)" ? "Companion / Google Meet" : `Companion / ${appLabel}`}</dd>
+        {capturing ? <dd className="mt-2 text-success">Captured by Desktop Companion</dd> : null}
+      </dl>
       <div className="mt-3 flex flex-wrap gap-2">
         {!paired ? (
           <Button size="sm" onClick={() => void startPairing()} disabled={busy || Boolean(code)}>
@@ -166,17 +171,18 @@ export function CompanionPanel({
           </Button>
         ) : (
           <Button size="sm" onClick={onStartCapture}>
-            Connect {appLabel} audio
+            Start Meeting Audio
           </Button>
         )}
-        <Button size="sm" variant="ghost" onClick={onFallback}>
+        {onFallback ? <Button size="sm" variant="ghost" onClick={onFallback}>
           Use browser tab audio instead
-        </Button>
+        </Button> : null}
       </div>
 
       {!health ? (
         <div className="mt-3">
-          <CompanionRequiredCard onCheckAgain={() => void onRefresh()} />
+          {!onFallback ? <p role="alert" className="mb-3 text-xs text-warning">Google Meet audio is unavailable. Open the updated macOS Desktop Companion, allow Screen &amp; System Audio Recording, then pair it here. No browser audio fallback is permitted.</p> : null}
+          <CompanionRequiredCard appLabel={appLabel} onCheckAgain={() => void onRefresh()} />
         </div>
       ) : null}
       {state === "silent" ? (

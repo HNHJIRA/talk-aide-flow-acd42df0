@@ -1,3 +1,4 @@
+import type { CompanionTarget } from "@/lib/audio/meeting-source";
 /**
  * Browser-side client for the InterviewCopilot Desktop Companion.
  *
@@ -42,6 +43,7 @@ export type CompanionHealth = {
   version: string;
   os: string;
   captureBackend: string;
+  supportedTargets?: string[];
   port: number;
 };
 
@@ -95,7 +97,7 @@ export class CompanionBridge {
   constructor(
     private readonly port: number,
     private readonly token: string,
-    private readonly target: "zoom" | "teams" | "system",
+    private readonly target: CompanionTarget,
     private readonly handlers: Handlers,
   ) {}
 
@@ -236,7 +238,7 @@ export class CompanionBridge {
       if (this.state !== "capturing" && this.state !== "silent") return;
       const quietFor = Date.now() - this.lastAudibleAt;
       if (quietFor > 20000 && this.state === "capturing") {
-        this.setState("silent", "Zoom audio is not reaching InterviewCopilot.");
+        this.setState("silent", "Meeting audio is not reaching InterviewCopilot.");
       } else if (quietFor < 3000 && this.state === "silent") {
         this.setState("capturing");
       }

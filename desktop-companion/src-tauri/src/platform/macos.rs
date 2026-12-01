@@ -79,6 +79,10 @@ fn is_teams(bundle_id: &str, name: &str) -> bool {
 /// Does this running application belong to the requested capture target?
 fn matches_target(target: CaptureTarget, bundle_id: &str, name: &str) -> bool {
     match target {
+        CaptureTarget::GoogleMeet => {
+            let bundle = bundle_id.to_ascii_lowercase();
+            bundle == "com.google.chrome" || bundle.starts_with("com.google.chrome.helper")
+        },
         CaptureTarget::Zoom => is_zoom(bundle_id, name),
         CaptureTarget::Teams => is_teams(bundle_id, name),
         CaptureTarget::System => false,
@@ -114,9 +118,11 @@ impl AudioCaptureBackend for ScreenCaptureKitBackend {
     fn enumerate_sources(&self) -> Vec<SourceInfo> {
         match SCShareableContent::get() {
             Ok(content) => {
+                let meet = find_app(&content, CaptureTarget::GoogleMeet);
                 let zoom = find_app(&content, CaptureTarget::Zoom);
                 let teams = find_app(&content, CaptureTarget::Teams);
                 vec![
+                    SourceInfo { id: "google_meet".into(), label: "Google Meet (Chrome)".into(), kind: "application".into(), available: meet.is_some() },
                     SourceInfo {
                         id: "zoom".into(),
                         label: zoom
@@ -144,6 +150,7 @@ impl AudioCaptureBackend for ScreenCaptureKitBackend {
                 ]
             }
             Err(_) => vec![
+                SourceInfo { id: "google_meet".into(), label: "Google Meet (Chrome)".into(), kind: "application".into(), available: false },
                 SourceInfo {
                     id: "zoom".into(),
                     label: "Zoom Desktop (screen & system audio permission needed)".into(),
@@ -357,7 +364,7 @@ fn build_stream(
     let app_target = find_app(&content, target);
 
     let (filter, probe) = match (target, &app_target) {
-        (CaptureTarget::Zoom | CaptureTarget::Teams, Some(app)) => {
+        (CaptureTarget::GoogleMeet | CaptureTarget::Zoom | CaptureTarget::Teams, Some(app)) => {
             let apps = content
                 .applications()
                 .into_iter()
@@ -371,7 +378,9 @@ fn build_stream(
             (
                 filter,
                 AppProbe {
-                    capture_target: if target == CaptureTarget::Teams {
+                    capture_target: if target == CaptureTarget::GoogleMeet {
+                        "google_meet_application_audio".into()
+                    } else if target == CaptureTarget::Teams {
                         "teams_application_audio".into()
                     } else {
                         "zoom_application_audio".into()
@@ -379,13 +388,18 @@ fn build_stream(
                     source_process: Some(format!("{} ({})", app.name, app.bundle_id)),
                     device_name: None,
                     source_detected: true,
-                    source_detection: if target == CaptureTarget::Teams {
+                    source_detection: if target == CaptureTarget::GoogleMeet {
+                        SourceDetection::GoogleMeetDetected
+                    } else if target == CaptureTarget::Teams {
                         SourceDetection::TeamsDetected
                     } else {
                         SourceDetection::ZoomDetected
                     },
                 },
             )
+        }
+        (CaptureTarget::GoogleMeet, None) => {
+            return Err(anyhow!("Google Meet (Chrome) is not running or is unavailable. Open Google Chrome and grant Screen & System Audio Recording permission. No browser audio fallback is permitted."));
         }
         (CaptureTarget::Zoom | CaptureTarget::Teams, None) => {
             // Honest fallback: whole-display audio, clearly labelled as such.

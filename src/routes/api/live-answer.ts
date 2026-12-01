@@ -109,13 +109,19 @@ export const Route = createFileRoute("/api/live-answer")({
         /* ---------------- session context (warm-cached) ---------------- */
         const sessionStart = Date.now();
         const db = serviceClient();
+        const { requireSessionEntitlement } = await import("@/lib/entitlement.server");
+        try {
+          await requireSessionEntitlement(db, userId, body.sessionId);
+        } catch {
+          return new Response("Session entitlement required", { status: 403 });
+        }
         const ctx = await getLiveSessionContext(db, userId, body.sessionId);
         if (!ctx) return new Response("Not found", { status: 404 });
         const sessionMs = Date.now() - sessionStart;
 
         /* ---------------- resume context ---------------- */
         const contextStart = Date.now();
-        const prefetched = readPrefetchedContext(body.contextKey);
+        const prefetched = body.contextKey?.startsWith(`${userId}:${body.sessionId}:`) ? readPrefetchedContext(body.contextKey) : null;
         let contextSource: "prefetch" | "retrieval" | "factcard" | "none" = "none";
         let contextText = "";
         if (body.benchmarkNoContext) {

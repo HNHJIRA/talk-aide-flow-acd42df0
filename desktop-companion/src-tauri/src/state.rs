@@ -69,6 +69,8 @@ impl CaptureState {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CaptureTarget {
+    /// Chrome application audio for Google Meet (macOS only).
+    GoogleMeet,
     /// Prefer per-application capture of the Zoom Desktop client.
     Zoom,
     /// Prefer per-application capture of the Microsoft Teams desktop client.
@@ -80,6 +82,7 @@ pub enum CaptureTarget {
 impl CaptureTarget {
     pub fn parse(raw: &str) -> Self {
         match raw {
+            "google_meet" => CaptureTarget::GoogleMeet,
             "zoom" | "zoom_desktop" => CaptureTarget::Zoom,
             "teams" | "teams_desktop" | "microsoft_teams" => CaptureTarget::Teams,
             _ => CaptureTarget::System,
@@ -87,6 +90,7 @@ impl CaptureTarget {
     }
     pub fn as_str(self) -> &'static str {
         match self {
+            CaptureTarget::GoogleMeet => "google_meet",
             CaptureTarget::Zoom => "zoom",
             CaptureTarget::Teams => "teams",
             CaptureTarget::System => "system",
@@ -97,6 +101,8 @@ impl CaptureTarget {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SourceDetection {
+    GoogleMeetDetected,
+    GoogleMeetNotDetected,
     ZoomDetected,
     ZoomNotDetected,
     ZoomRunningNoAudio,
@@ -108,6 +114,8 @@ pub enum SourceDetection {
 impl SourceDetection {
     pub fn as_str(self) -> &'static str {
         match self {
+            SourceDetection::GoogleMeetDetected => "google_meet_detected",
+            SourceDetection::GoogleMeetNotDetected => "google_meet_not_detected",
             SourceDetection::ZoomDetected => "zoom_detected",
             SourceDetection::ZoomNotDetected => "zoom_not_detected",
             SourceDetection::ZoomRunningNoAudio => "zoom_running_no_audio",

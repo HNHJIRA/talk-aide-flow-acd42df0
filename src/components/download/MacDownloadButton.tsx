@@ -63,12 +63,12 @@ export function MacDownloadButton({
 }
 
 /** Compact card used inside session setup surfaces. */
-export function CompanionRequiredCard({ onCheckAgain }: { onCheckAgain?: () => void }) {
+export function CompanionRequiredCard({ onCheckAgain, appLabel = "Zoom Desktop" }: { onCheckAgain?: () => void; appLabel?: string }) {
   return (
     <div className="rounded-lg border border-primary/40 bg-primary/5 p-4">
       <p className="text-sm font-medium">InterviewCopilot Companion required</p>
       <p className="mt-1 text-xs text-muted-foreground">
-        To use Zoom Desktop, install the lightweight InterviewCopilot Companion. macOS 13+ · Apple Silicon.
+        To use {appLabel}, install the InterviewCopilot Companion. macOS 13+ · Apple Silicon. Google Meet requires a build with Google Meet (Chrome) support.
       </p>
       <div className="mt-3 flex flex-wrap items-start gap-3">
         <MacDownloadButton size="sm" showMeta={false} />

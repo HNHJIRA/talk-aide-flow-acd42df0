@@ -53,6 +53,12 @@ export const Route = createFileRoute("/api/answer-stream")({
         }
 
         const db = serviceClient();
+        const { requireSessionEntitlement } = await import("@/lib/entitlement.server");
+        try {
+          await requireSessionEntitlement(db, userId, body.sessionId);
+        } catch {
+          return new Response("Session entitlement required", { status: 403 });
+        }
 
         const { data: session } = await db
           .from("interview_sessions")

@@ -22,7 +22,7 @@ export const Route = createFileRoute("/")({
 });
 
 const FEATURES = [
-  { icon: Radio, title: "Every meeting, one intelligent layer", body: "Connect Google Meet or Teams in the browser, or Zoom and Teams Desktop through the native companion. Your microphone remains a separate stream." },
+  { icon: Radio, title: "Every meeting, one intelligent layer", body: "Connect Google Meet through the macOS companion, Teams Web in the browser, or Zoom and Teams Desktop through the native companion. Your microphone remains a separate stream." },
   { icon: Mic, title: "Speaker-aware by design", body: "Interviewer and candidate audio stay independent, with mixed-audio voice labeling and reliable all-remote fallback when identities are uncertain." },
   { icon: Sparkles, title: "Answers at conversation speed", body: "Stabilized speech, speculative retrieval and streaming generation help grounded answers arrive without breaking your flow." },
   { icon: FileText, title: "Your experience, never invented", body: "Relevant resume sections, project context and meeting facts ground every answer. The copilot is instructed not to fabricate employers, results or experience." },

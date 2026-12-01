@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/new-session")({
 });
 
 const PLATFORMS = [
-  { value: "google_meet", label: "Google Meet", hint: "Share the Meet tab with 'Share tab audio'" },
+  { value: "google_meet", label: "Google Meet (Chrome)", hint: "macOS Desktop Companion only — native Chrome audio" },
   { value: "zoom_web", label: "Zoom Web", hint: "Join in browser, then share that tab's audio" },
   {
     value: "zoom_desktop",
@@ -168,7 +168,7 @@ function NewSession() {
         {!caps.meetingAudioLikely ? (
           <div className="panel border-warning/40 p-4 text-sm text-warning">
             {caps.browser} on {caps.os} can't reliably capture meeting tab audio. Use desktop Chrome over HTTPS for
-            Google Meet or Zoom Web — microphone-only sessions still work here.
+            Zoom Web or Teams Web — Google Meet uses the macOS Desktop Companion.
           </div>
         ) : null}
 
@@ -201,6 +201,14 @@ function NewSession() {
               Open your Teams meeting in the browser, then share the Teams tab and enable tab audio when the live room
               asks for meeting audio. Your microphone stays a separate candidate stream.
             </p>
+          </div>
+        ) : null}
+
+        {platform === "google_meet" ? (
+          <div className="panel border-primary/40 p-4 text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">Google Meet (Chrome)</p>
+            <p className="mt-1">Open the macOS Desktop Companion and select Google Meet (Chrome). Grant Screen &amp; System Audio Recording permission, then pair it in the live room. Meeting audio never uses browser tab sharing. Other Chrome audio can be included.</p>
+            <div className="mt-3"><MacDownloadButton size="sm" /></div>
           </div>
         ) : null}
 

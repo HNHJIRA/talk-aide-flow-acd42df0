@@ -5,7 +5,8 @@ export function remainingDemoSeconds(consumedSeconds: number, extensionSeconds =
 }
 
 export function hasSubscriptionAccess(status: string, currentPeriodEnd: string | null, now = new Date()): boolean {
-  if (currentPeriodEnd && new Date(currentPeriodEnd).getTime() <= now.getTime()) return false;
+  if (currentPeriodEnd && (!Number.isFinite(new Date(currentPeriodEnd).getTime()) || new Date(currentPeriodEnd).getTime() <= now.getTime())) return false;
+  if (["past_due", "cancelled"].includes(status) && !currentPeriodEnd) return false;
   return ["active", "trialing", "past_due", "cancelled"].includes(status);
 }
 

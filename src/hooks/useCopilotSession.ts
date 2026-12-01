@@ -1,3 +1,5 @@
+import { captureBrowserMeetingAudio, supportsMeetCompanion, type CompanionTarget } from "@/lib/audio/meeting-source";
+import { syncSessionUsage } from "@/lib/billing.functions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -76,14 +78,14 @@ import {
 } from "@/lib/speaker-stability";
 
 /** Every remote source (meeting tab or a desktop companion) feeds one INTERVIEWER pipeline. */
-export type SourceKind = "microphone" | "remote_meeting" | "zoom_desktop" | "teams_desktop";
+export type SourceKind = "microphone" | "remote_meeting" | "zoom_desktop" | "teams_desktop" | "google_meet";
 
 /** Native-companion capture targets understood by the bridge. */
-export type CompanionTarget = "zoom" | "teams" | "system";
+export type { CompanionTarget } from "@/lib/audio/meeting-source";
 
 /** True for any native desktop-companion capture (Zoom Desktop, Teams Desktop). */
 export const isDesktopSource = (source: SourceKind) =>
-  source === "zoom_desktop" || source === "teams_desktop";
+  source === "zoom_desktop" || source === "teams_desktop" || source === "google_meet";
 
 export type SourceStatus = "disconnected" | "connecting" | "active" | "silent" | "error";
 export type SessionState =
@@ -281,6 +283,7 @@ function similar(a: string, b: string) {
 }
 
 type Options = {
+  platform?: string | undefined;
   sessionId: string;
   language: string;
   autoDetect: boolean;
@@ -1588,7 +1591,7 @@ export function useCopilotSession(opts: Options) {
         .join("\n");
       let result;
       try {
-        result = await detectQuestion({ data: { text, recentContext } });
+        result = await detectQuestion({ data: { sessionId, text, recentContext } });
       } catch (error) {
         turn.status = "completed";
         pushError(error instanceof Error ? error.message : "Question detection failed.");
@@ -2115,7 +2118,7 @@ export function useCopilotSession(opts: Options) {
         );
       }
       const connection = new SttConnection({
-        getToken: async () => createSttSession(),
+        getToken: async () => createSttSession({ data: { sessionId } }),
         language: optsRef.current.language,
         lowLatency,
         diarize,
@@ -2153,7 +2156,7 @@ export function useCopilotSession(opts: Options) {
       void connection.start();
       return connection;
     },
-    [handleResult, handleDiarizationFrame, pushError],
+    [handleResult, handleDiarizationFrame, pushError, sessionId],
   );
 
   // Stable indirection so connect handlers defined above can open an STT socket
@@ -2206,14 +2209,7 @@ export function useCopilotSession(opts: Options) {
   const connectMeetingAudio = useCallback(async () => {
     setMeetingStatus("connecting");
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: {
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false,
-        } as MediaTrackConstraints,
-      });
+      const stream = await captureBrowserMeetingAudio(optsRef.current.platform, navigator.mediaDevices);
       const audioTracks = stream.getAudioTracks();
       patchDiag({
         meetingTracksReturned:
@@ -2225,7 +2221,7 @@ export function useCopilotSession(opts: Options) {
         stopStream(stream);
         setMeetingStatus("error");
         pushError(
-          `No meeting audio track was returned by the browser (got ${stream.getVideoTracks().length} video, 0 audio). Reconnect, choose the "Chrome Tab" option with the Google Meet / Zoom tab, and switch on "Also share tab audio" in the picker. Window and entire-screen sharing cannot carry audio in Chrome.`,
+          `No meeting audio track was returned by the browser (got ${stream.getVideoTracks().length} video, 0 audio). Reconnect, choose the "Chrome Tab" option with the Zoom Web / Teams Web tab, and switch on "Also share tab audio" in the picker. Window and entire-screen sharing cannot carry audio in Chrome.`,
         );
         return false;
       }
@@ -2274,13 +2270,23 @@ export function useCopilotSession(opts: Options) {
    */
   const connectCompanion = useCallback(
     async (bridgeToken: string, target: CompanionTarget = "zoom") => {
-      const desktopSource: SourceKind = target === "teams" ? "teams_desktop" : "zoom_desktop";
+      const desktopSource: SourceKind = target === "google_meet" ? "google_meet" : target === "teams" ? "teams_desktop" : "zoom_desktop";
       const health = companionHealth ?? (await refreshCompanion());
       if (!health) {
         setCompanionState("not_installed");
         pushError("InterviewCopilot Companion is not running on this computer.");
         return false;
       }
+      if (optsRef.current.platform === "google_meet" && target !== "google_meet") {
+        pushError("Google Meet requires the Google Meet (Chrome) companion source.");
+        return false;
+      }
+      if (target === "google_meet" && !supportsMeetCompanion(health)) {
+        pushError("Google Meet requires an updated macOS Desktop Companion with Google Meet (Chrome) support. Browser audio fallback is disabled.");
+        setMeetingStatus("error");
+        return false;
+      }
+      remoteSourceRef.current = desktopSource;
       companionRef.current?.disconnect();
       const bridge = new CompanionBridge(health.port, bridgeToken, target, {
         onState: (state, detail) => {
@@ -2315,7 +2321,7 @@ export function useCopilotSession(opts: Options) {
       pushError("Pair the Desktop Companion first.");
       return;
     }
-    if (!isDesktopSource(remoteSourceRef.current)) remoteSourceRef.current = "zoom_desktop";
+    if (!isDesktopSource(remoteSourceRef.current)) remoteSourceRef.current = optsRef.current.platform === "google_meet" ? "google_meet" : "zoom_desktop";
     companionRef.current.startCapture();
     if (liveRef.current && !remoteStt_.current) startSttRef.current?.(remoteSourceRef.current);
   }, [pushError]);
@@ -2337,10 +2343,7 @@ export function useCopilotSession(opts: Options) {
     // Warm session + resume caches server-side so the first question of the
     // interview is as fast as the tenth. Never blocks going live.
     void primeLiveContext({ data: { sessionId } }).catch(() => undefined);
-    await supabase
-      .from("interview_sessions")
-      .update({ status: "listening", started_at: new Date().toISOString() })
-      .eq("id", sessionId);
+    // Lifecycle and timestamps are owned by beginSessionUsage, never browser writes.
   }, [startStt, sessionId]);
 
   const pause = useCallback(() => {
@@ -2392,18 +2395,11 @@ export function useCopilotSession(opts: Options) {
     // Flush whatever meeting memory has not been folded into the summary yet,
     // so the end-of-meeting notes see the whole call.
     syncMeetingMemory(true);
-    const duration = startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : 0;
     teardown();
-    await supabase
-      .from("interview_sessions")
-      .update({
-        status: "completed",
-        ended_at: new Date().toISOString(),
-        duration_seconds: duration,
-      })
-      .eq("id", sessionId);
+    // Idempotent server close also covers callers outside the live-room button.
+    const result = await syncSessionUsage({ data: { sessionId, end: true } });
     setSessionState("completed");
-    return duration;
+    return result.accountedSeconds;
   }, [teardown, sessionId, syncMeetingMemory]);
 
   const stopGenerating = useCallback(() => abortRef.current?.abort(), []);
@@ -2509,7 +2505,7 @@ export function useCopilotSession(opts: Options) {
     setPrerecordedControl("running…");
     try {
       const result = await runPrerecordedDiarization({
-        data: { wavBase64: await blobToBase64(capturedRemoteWav) },
+        data: { sessionId, wavBase64: await blobToBase64(capturedRemoteWav) },
       });
       setPrerecordedControl(
         `IDs [${result.uniqueSpeakerIds.join(", ")}] · ${result.wordCount} words · ${result.speakerChanges} changes · ${Object.entries(result.wordsBySpeaker)
@@ -2519,7 +2515,7 @@ export function useCopilotSession(opts: Options) {
     } catch (error) {
       setPrerecordedControl(error instanceof Error ? error.message : "Pre-recorded control failed.");
     }
-  }, [capturedRemoteWav]);
+  }, [capturedRemoteWav, sessionId]);
 
   /* ---------------- meters, timers, network ---------------- */
 

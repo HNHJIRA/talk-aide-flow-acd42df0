@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
@@ -200,19 +199,8 @@ export const saveAdminPlan = createServerFn({ method: "POST" })
         const pricingChanged = previous && (previous.price_cents !== data.priceCents || previous.currency !== data.currency || previous.interval_unit !== data.intervalUnit || previous.interval_count !== data.intervalCount);
         if (pricingChanged) {
           const stripe = createStripeClient(data.environment);
-          const prices = await stripe.prices.list({ lookup_keys: [data.stripePriceId] });
-          const oldPrice = prices.data[0];
-          if (!oldPrice) throw new Error("The existing payment price was not found.");
-          const product = typeof oldPrice.product === "string" ? oldPrice.product : oldPrice.product.id;
-          await stripe.prices.create({
-            product,
-            unit_amount: data.priceCents,
-            currency: data.currency,
-            recurring: { interval: data.intervalUnit, interval_count: data.intervalCount },
-            lookup_key: data.stripePriceId,
-            nickname: data.name,
-            metadata: { lovable_external_id: data.stripePriceId },
-          } as Stripe.PriceCreateParams);
+          const { replaceLinkedPrice } = await import("@/lib/stripe-price.server");
+          await replaceLinkedPrice(stripe, { lookupKey: data.stripePriceId, priceCents: data.priceCents, currency: data.currency, interval: data.intervalUnit, intervalCount: data.intervalCount });
         }
       }
       const { data: plan, error } = await db.from("subscription_plans").upsert({

@@ -39,6 +39,7 @@ export function identityConfidence(capability: ParticipantCapability): IdentityC
  */
 export type ParticipantAudioFrame = {
   sourceType:
+    | "google_meet"
     | "browser_tab"
     | "zoom_desktop"
     | "teams_desktop"

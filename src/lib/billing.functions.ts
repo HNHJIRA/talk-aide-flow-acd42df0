@@ -97,6 +97,7 @@ export const getBusinessSnapshot = createServerFn({ method: "GET" })
       supabase
         .from("subscriptions")
         .select("*, plan:subscription_plans(*)")
+        .eq("user_id", userId)
         .eq("environment", data.environment)
         .in("status", ["active", "trialing", "past_due", "cancelled"])
         .order("created_at", { ascending: false })
@@ -104,14 +105,19 @@ export const getBusinessSnapshot = createServerFn({ method: "GET" })
         .maybeSingle(),
       supabase.from("demo_usage").select("*").eq("user_id", userId).maybeSingle(),
       supabase.from("account_controls").select("status").eq("user_id", userId).maybeSingle(),
-      supabase.from("ad_rewards").select("seconds_granted").eq("status", "granted").limit(500),
+      supabase.from("ad_rewards").select("seconds_granted").eq("user_id", userId).eq("status", "granted").limit(500),
       supabase
         .from("billing_events")
         .select("id, event_type, status, amount_cents, currency, occurred_at")
+        .eq("user_id", userId)
+        .eq("environment", data.environment)
         .order("occurred_at", { ascending: false })
         .limit(12),
-      supabase.from("usage_events").select("quantity, created_at").eq("event_type", "session_second").limit(5000),
+      supabase.from("usage_events").select("quantity, created_at").eq("user_id", userId).eq("event_type", "session_second").limit(5000),
     ]);
+    for (const result of [subscriptionResult, demoResult, accountResult, rewardsResult, eventsResult, usageResult]) {
+      if (result.error) throw new Error(result.error.message);
+    }
     const subscription = mapSubscription(
       (subscriptionResult.data ?? null) as unknown as Record<string, unknown> | null,
     );
@@ -157,17 +163,19 @@ export const createBillableSession = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => CreateSessionInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { data: account } = await supabase
+    const { data: account, error: accountError } = await supabase
       .from("account_controls")
       .select("status")
       .eq("user_id", userId)
       .maybeSingle();
+    if (accountError) throw new Error(accountError.message);
     if (account?.status === "suspended") throw new Error("Your account is suspended. Contact support to reactivate it.");
 
-    const [{ data: subscription }, { data: demo }] = await Promise.all([
+    const [{ data: subscription, error: subscriptionError }, { data: demo, error: demoError }] = await Promise.all([
       supabase
         .from("subscriptions")
         .select("id, status, current_period_end")
+        .eq("user_id", userId)
         .eq("environment", data.environment)
         .in("status", ["active", "trialing", "past_due", "cancelled"])
         .order("created_at", { ascending: false })
@@ -175,6 +183,7 @@ export const createBillableSession = createServerFn({ method: "POST" })
         .maybeSingle(),
       supabase.from("demo_usage").select("*").eq("user_id", userId).maybeSingle(),
     ]);
+    if (subscriptionError || demoError) throw new Error(subscriptionError?.message ?? demoError?.message ?? "Entitlement lookup failed");
     const remaining = Math.max(
       0,
       (demo?.total_seconds ?? 3600) + (demo?.extension_seconds ?? 0) - (demo?.consumed_seconds ?? 0),
@@ -184,7 +193,13 @@ export const createBillableSession = createServerFn({ method: "POST" })
       throw new Error("Your free hour has been used. View upgrade options or an eligible verified reward.");
     }
 
-    const { data: session, error } = await supabase
+    for (const [table, id] of [["projects", data.projectId], ["documents", data.resumeDocumentId]] as const) {
+      if (!id) continue;
+      const { data: owned, error: ownershipError } = await supabase.from(table).select("id").eq("id", id).eq("user_id", userId).maybeSingle();
+      if (ownershipError || !owned) throw new Error("The selected context does not belong to your account.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: session, error } = await supabaseAdmin
       .from("interview_sessions")
       .insert({
         user_id: userId,

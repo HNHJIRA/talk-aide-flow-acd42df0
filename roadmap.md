@@ -11,7 +11,7 @@
 - [x] Add protected admin overview, users, sessions, plans, discounts, ads, and analytics.
 - [x] Refresh landing/pricing presentation without changing the meeting engine.
 - [x] Run 21 rule/interpreter tests, full typecheck, signed-out/signed-in permission checks, and real microphone demo accounting.
-- [ ] Complete a submitted sandbox card payment and verify its webhook records (two automated attempts stopped before submission).
+- [ ] Complete a sandbox card payment and verify webhook records; submitted test checkout remained Processing with no real subscription/payment records.
 - [ ] Claim and verify the Stripe account before accepting live payments (user action).
 - [ ] Connect a real rewarded-ad provider and verified webhook secret before enabling rewards (provider required).
 
@@ -20,8 +20,16 @@
 - [x] Audit Google Meet Companion-only and separate video-only screen sharing requirements.
 - [x] Run all existing tests and inspect available production/typecheck signals (21 tests passed; automatic build OK; full typecheck/production-mode build unverified).
 - [x] Deliver final QA report with honest manual/external requirements and exact URLs.
-- [ ] Correct Google Meet tab-audio routing and missing video-only sharing; blocked by this QA request's prohibition on meeting changes.
-- [ ] Correct subscription lookup isolation, admin-owned billing queries, and entitlement bypasses; findings only in this QA pass.
+- [x] Correct Google Meet tab-audio routing and add isolated video-only sharing.
+- [x] Correct subscription lookup isolation, admin-owned billing queries, and entitlement bypasses.
 - [ ] Verify email/password signup and confirmation with a real inbox; external confirmation required.
 - [ ] Verify cancellation/payment-failure lifecycle and historical subscriptions with genuine Stripe test events; submitted payment required first.
 - [ ] Obtain fresh full typecheck and production-build results through the platform verification process.
+
+## Production-blocker fixes
+- [x] Make Google Meet Companion-only with a first-class native Chrome target and isolated video-only screen capture; real macOS device test remains below.
+- [x] Secure subscription lookup, personal admin billing, session writes, and server processing entitlement; serialize account usage and prevent restart resets.
+- [x] Fix linked Stripe price replacement, webhook ordering/replay, accurate annual savings, and verified-only rewards; real Stripe operations remain below.
+- [x] Run 52 tests and signed-in isolation checks; synthetic atomic-payment database assertions passed and rolled back.
+- [ ] Test native Google Meet/Zoom/Teams, overlay, translation and interpreter on real devices; requires an updated macOS companion and permissions, packaging intentionally omitted.
+- [ ] Verify actual linked Stripe price replacement and preservation of a genuine existing subscriber; requires completed test subscriptions.

@@ -14,12 +14,12 @@ async function resolveOrCreateCustomer(
   if (options.userId && !/^[a-zA-Z0-9_-]+$/.test(options.userId)) throw new Error("Invalid userId");
   if (options.userId) {
     const found = await stripe.customers.search({ query: `metadata['userId']:'${options.userId}'`, limit: 1 });
-    if (found.data.length) return found.data[0]!.id;
+    if (found.data[0]) return found.data[0].id;
   }
   if (options.email) {
     const existing = await stripe.customers.list({ email: options.email, limit: 1 });
-    if (existing.data.length) {
-      const customer = existing.data[0]!;
+    const customer = existing.data[0];
+    if (customer) {
       if (options.userId && customer.metadata?.["userId"] !== options.userId) {
         await stripe.customers.update(customer.id, { metadata: { ...customer.metadata, userId: options.userId } });
       }
@@ -58,6 +58,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       const { data: existing } = await context.supabase
         .from("subscriptions")
         .select("id, status, current_period_end")
+        .eq("user_id", context.userId)
         .eq("plan_id", data.planId)
         .eq("environment", data.environment)
         .in("status", ["active", "trialing", "past_due", "cancelled"])
@@ -102,8 +103,8 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       });
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       await supabaseAdmin.from("stripe_customers").upsert(
-        { user_id: context.userId, stripe_customer_id: customerId },
-        { onConflict: "user_id" },
+        { user_id: context.userId, stripe_customer_id: customerId, environment: data.environment },
+        { onConflict: "user_id,environment" },
       );
 
       let discounts: Stripe.Checkout.SessionCreateParams["discounts"];
@@ -127,7 +128,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         discounts = [{ coupon: coupon.id }];
       }
 
-      const session = await stripe.checkout.sessions.create({
+      const checkoutParams: Stripe.Checkout.SessionCreateParams & { managed_payments: { enabled: boolean } } = {
         line_items: [{ price: stripePrice.id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
@@ -143,7 +144,8 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         },
         subscription_data: { metadata: { userId: context.userId, planId: plan.id } },
         ...(discounts ? { discounts } : {}),
-      } as Stripe.Checkout.SessionCreateParams);
+      };
+      const session = await stripe.checkout.sessions.create(checkoutParams);
       if (!session.client_secret) throw new Error("Checkout did not return a client secret.");
       return { clientSecret: session.client_secret };
     } catch (error) {
@@ -164,6 +166,7 @@ export const createPortalSession = createServerFn({ method: "POST" })
         .from("stripe_customers")
         .select("stripe_customer_id")
         .eq("user_id", context.userId)
+        .eq("environment", data.environment)
         .maybeSingle();
       if (!customer?.stripe_customer_id) throw new Error("No billing account found yet.");
       const stripe = createStripeClient(data.environment);

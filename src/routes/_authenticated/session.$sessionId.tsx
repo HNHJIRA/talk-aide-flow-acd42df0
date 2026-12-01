@@ -1,3 +1,5 @@
+import { meetingSource } from "@/lib/audio/meeting-source";
+import { ScreenShareControl } from "@/components/copilot/ScreenShareControl";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -129,6 +131,7 @@ function LiveSession() {
 
   const copilot = useCopilotSession({
     sessionId,
+    platform: session?.meeting_platform,
     language: session?.answer_language ?? "en",
     autoDetect: true,
     autoGenerate: true,
@@ -230,13 +233,12 @@ function LiveSession() {
   });
   const [showInterpreter, setShowInterpreter] = useState(false);
 
-  const isTeamsDesktop = session?.meeting_platform === "teams_desktop";
-  const isZoomDesktop = session?.meeting_platform === "zoom_desktop";
-  /** Any platform whose interviewer audio comes from the native companion. */
-  const isDesktopCompanion = isZoomDesktop || isTeamsDesktop;
-  const desktopAppLabel = isTeamsDesktop ? "Microsoft Teams Desktop" : "Zoom Desktop";
-  const desktopShortLabel = isTeamsDesktop ? "Teams" : "Zoom";
-  const companionTarget = isTeamsDesktop ? ("teams" as const) : ("zoom" as const);
+  const source = meetingSource(session?.meeting_platform);
+  const isGoogleMeet = source.companionOnly;
+  const isDesktopCompanion = source.target !== null;
+  const desktopAppLabel = source.label;
+  const desktopShortLabel = source.target === "teams" ? "Teams" : source.target === "google_meet" ? "Meet" : "Zoom";
+  const companionTarget = source.target ?? "zoom";
   const [forceTabFallback, setForceTabFallback] = useState(false);
   const needsMeetingAudio =
     session?.meeting_platform !== "manual" && session?.meeting_platform !== "practice";
@@ -258,7 +260,7 @@ function LiveSession() {
     generating: questions.some((q) => q.status === "generating"),
     elapsed,
     source:
-      isDesktopCompanion && !forceTabFallback
+      isDesktopCompanion && (isGoogleMeet || !forceTabFallback)
         ? desktopAppLabel
         : meetingStatus === "active"
           ? "Meeting tab"
@@ -827,7 +829,7 @@ function LiveSession() {
       <div className="sticky bottom-0 z-20 border-t border-border bg-background/85 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/70">
         <div className="flex flex-wrap items-center gap-3">
           {/* interviewer source */}
-          {isDesktopCompanion && !forceTabFallback ? (
+          {isDesktopCompanion && (isGoogleMeet || !forceTabFallback) ? (
             <DockSource
               icon={Laptop}
               title={desktopAppLabel}
@@ -870,7 +872,7 @@ function LiveSession() {
                       onConnect={(token) => connectCompanion(token, companionTarget)}
                       onStartCapture={startCompanionCapture}
                       onStopCapture={stopCompanionCapture}
-                      onFallback={() => setForceTabFallback(true)}
+                      {...(!isGoogleMeet ? { onFallback: () => setForceTabFallback(true) } : {})}
                     />
                   </PopoverContent>
                 </Popover>
@@ -919,7 +921,7 @@ function LiveSession() {
 
           {needsMeetingAudio &&
           meetingStatus !== "active" &&
-          !(isDesktopCompanion && !forceTabFallback) ? (
+          !(isDesktopCompanion && (isGoogleMeet || !forceTabFallback)) ? (
             <Popover>
               <PopoverTrigger asChild>
                 <button
@@ -974,7 +976,7 @@ function LiveSession() {
             }
           />
 
-          {isDesktopCompanion ? (
+          {isDesktopCompanion && !isGoogleMeet ? (
             <div
               role="tablist"
               aria-label="Meeting source"
@@ -1005,6 +1007,8 @@ function LiveSession() {
               })}
             </div>
           ) : null}
+
+          <ScreenShareControl />
 
           {/* remote participants / interviewer routing */}
           <ParticipantsPanel
