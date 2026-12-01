@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep billing, plan, usage, discount, and admin logic in the business modules and server-owned database functions, isolated from the meeting capture engine; this protects the production-critical real-time pipeline while business rules evolve.

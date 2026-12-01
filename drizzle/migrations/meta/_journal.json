@@ -36,6 +36,13 @@
       "when": 1796130246392,
       "tag": "0004_separate_public_plan_read_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796130830314,
+      "tag": "0005_fix_empty_subscription_lookup",
+      "breakpoints": true
     }
   ]
 }

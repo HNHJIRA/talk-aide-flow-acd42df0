@@ -1531,12 +1531,12 @@ export type Database = {
           stripe_subscription_id: string | null
           updated_at: string
           user_id: string
-        }
+        }[]
         SetofOptions: {
           from: "*"
           to: "subscriptions"
-          isOneToOne: true
-          isSetofReturn: false
+          isOneToOne: false
+          isSetofReturn: true
         }
       }
       grant_verified_ad_reward: {
