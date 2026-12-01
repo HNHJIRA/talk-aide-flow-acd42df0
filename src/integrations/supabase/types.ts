@@ -14,6 +14,122 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_controls: {
+        Row: {
+          last_active_at: string | null
+          reason: string | null
+          status: string
+          suspended_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_active_at?: string | null
+          reason?: string | null
+          status?: string
+          suspended_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          last_active_at?: string | null
+          reason?: string | null
+          status?: string
+          suspended_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ad_events: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          metadata: NonNullable<Json>
+          provider: string
+          provider_event_id: string | null
+          session_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          metadata?: NonNullable<Json>
+          provider: string
+          provider_event_id?: string | null
+          session_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          provider?: string
+          provider_event_id?: string | null
+          session_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "interview_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ad_rewards: {
+        Row: {
+          ad_event_id: string | null
+          created_at: string
+          id: string
+          seconds_granted: number
+          session_id: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_event_id?: string | null
+          created_at?: string
+          id?: string
+          seconds_granted: number
+          session_id?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          ad_event_id?: string | null
+          created_at?: string
+          id?: string
+          seconds_granted?: number
+          session_id?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_rewards_ad_event_id_fkey"
+            columns: ["ad_event_id"]
+            isOneToOne: true
+            referencedRelation: "ad_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_rewards_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "interview_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audio_sources: {
         Row: {
           device_label: string | null
@@ -58,6 +174,73 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      billing_events: {
+        Row: {
+          amount_cents: number
+          currency: string
+          event_type: string
+          id: string
+          metadata: NonNullable<Json>
+          occurred_at: string
+          status: string
+          stripe_event_id: string | null
+          subscription_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: number
+          currency?: string
+          event_type: string
+          id?: string
+          metadata?: NonNullable<Json>
+          occurred_at?: string
+          status: string
+          stripe_event_id?: string | null
+          subscription_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          currency?: string
+          event_type?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          occurred_at?: string
+          status?: string
+          stripe_event_id?: string | null
+          subscription_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_events_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value?: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
       }
       candidate_claims: {
         Row: {
@@ -165,6 +348,31 @@ export type Database = {
           },
         ]
       }
+      demo_usage: {
+        Row: {
+          consumed_seconds: number
+          extension_seconds: number
+          total_seconds: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumed_seconds?: number
+          extension_seconds?: number
+          total_seconds?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          consumed_seconds?: number
+          extension_seconds?: number
+          total_seconds?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       desktop_releases: {
         Row: {
           architecture: string
@@ -265,6 +473,138 @@ export type Database = {
             columns: ["transcript_segment_id"]
             isOneToOne: false
             referencedRelation: "transcript_segments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      discount_code_plans: {
+        Row: {
+          discount_code_id: string
+          plan_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          discount_code_id: string
+          plan_id: string
+        }
+        Update: {
+          discount_code_id?: string
+          plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discount_code_plans_discount_code_id_fkey"
+            columns: ["discount_code_id"]
+            isOneToOne: false
+            referencedRelation: "discount_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discount_code_plans_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      discount_codes: {
+        Row: {
+          active: boolean
+          amount_cents: number | null
+          code: string
+          created_at: string
+          currency: string | null
+          discount_type: string
+          expires_at: string | null
+          id: string
+          minimum_amount_cents: number
+          per_user_limit: number
+          percentage: number | null
+          starts_at: string | null
+          updated_at: string
+          usage_limit: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          amount_cents?: number | null
+          code: string
+          created_at?: string
+          currency?: string | null
+          discount_type: string
+          expires_at?: string | null
+          id?: string
+          minimum_amount_cents?: number
+          per_user_limit?: number
+          percentage?: number | null
+          starts_at?: string | null
+          updated_at?: string
+          usage_limit?: number | null
+        }
+        Update: {
+          active?: boolean
+          amount_cents?: number | null
+          code?: string
+          created_at?: string
+          currency?: string | null
+          discount_type?: string
+          expires_at?: string | null
+          id?: string
+          minimum_amount_cents?: number
+          per_user_limit?: number
+          percentage?: number | null
+          starts_at?: string | null
+          updated_at?: string
+          usage_limit?: number | null
+        }
+        Relationships: []
+      }
+      discount_redemptions: {
+        Row: {
+          amount_cents: number
+          checkout_session_id: string | null
+          created_at: string
+          discount_code_id: string
+          id: string
+          status: string
+          subscription_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: number
+          checkout_session_id?: string | null
+          created_at?: string
+          discount_code_id: string
+          id?: string
+          status?: string
+          subscription_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          checkout_session_id?: string | null
+          created_at?: string
+          discount_code_id?: string
+          id?: string
+          status?: string
+          subscription_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discount_redemptions_discount_code_id_fkey"
+            columns: ["discount_code_id"]
+            isOneToOne: false
+            referencedRelation: "discount_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discount_redemptions_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
             referencedColumns: ["id"]
           },
         ]
@@ -426,6 +766,7 @@ export type Database = {
       }
       interview_sessions: {
         Row: {
+          access_type: string
           answer_language: string
           answer_length: string
           answer_style: string
@@ -447,10 +788,14 @@ export type Database = {
           target_role: string | null
           title: string | null
           updated_at: string
+          usage_accounted_seconds: number
+          usage_last_synced_at: string | null
+          usage_started_at: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          access_type?: string
           answer_language?: string
           answer_length?: string
           answer_style?: string
@@ -472,9 +817,13 @@ export type Database = {
           target_role?: string | null
           title?: string | null
           updated_at?: string
+          usage_accounted_seconds?: number
+          usage_last_synced_at?: string | null
+          usage_started_at?: string | null
           user_id: string
         }
         Update: {
+          access_type?: string
           answer_language?: string
           answer_length?: string
           answer_style?: string
@@ -496,6 +845,9 @@ export type Database = {
           target_role?: string | null
           title?: string | null
           updated_at?: string
+          usage_accounted_seconds?: number
+          usage_last_synced_at?: string | null
+          usage_started_at?: string | null
           user_id?: string
         }
         Relationships: [
@@ -816,6 +1168,183 @@ export type Database = {
           },
         ]
       }
+      stripe_customers: {
+        Row: {
+          created_at: string
+          id: string
+          stripe_customer_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          stripe_customer_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          stripe_customer_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      stripe_webhook_events: {
+        Row: {
+          event_id: string
+          event_type: string
+          metadata: NonNullable<Json>
+          processed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          event_type: string
+          metadata?: NonNullable<Json>
+          processed_at?: string
+        }
+        Update: {
+          event_id?: string
+          event_type?: string
+          metadata?: NonNullable<Json>
+          processed_at?: string
+        }
+        Relationships: []
+      }
+      subscription_plans: {
+        Row: {
+          created_at: string
+          currency: string
+          description: string | null
+          display_order: number
+          features: NonNullable<Json>
+          id: string
+          interval_count: number
+          interval_unit: string
+          is_recommended: boolean
+          name: string
+          price_cents: number
+          session_duration_limit_seconds: number | null
+          session_limit: number | null
+          status: string
+          stripe_price_id: string | null
+          stripe_product_id: string | null
+          updated_at: string
+          usage_limit_seconds: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          currency?: string
+          description?: string | null
+          display_order?: number
+          features?: NonNullable<Json>
+          id?: string
+          interval_count?: number
+          interval_unit: string
+          is_recommended?: boolean
+          name: string
+          price_cents: number
+          session_duration_limit_seconds?: number | null
+          session_limit?: number | null
+          status?: string
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
+          updated_at?: string
+          usage_limit_seconds?: number | null
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          description?: string | null
+          display_order?: number
+          features?: NonNullable<Json>
+          id?: string
+          interval_count?: number
+          interval_unit?: string
+          is_recommended?: boolean
+          name?: string
+          price_cents?: number
+          session_duration_limit_seconds?: number | null
+          session_limit?: number | null
+          status?: string
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
+          updated_at?: string
+          usage_limit_seconds?: number | null
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          cancelled_at: string | null
+          created_at: string
+          currency: string
+          current_period_end: string | null
+          current_period_start: string | null
+          id: string
+          interval_count: number
+          interval_unit: string
+          plan_id: string | null
+          price_cents: number
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancel_at_period_end?: boolean
+          cancelled_at?: string | null
+          created_at?: string
+          currency?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          interval_count?: number
+          interval_unit?: string
+          plan_id?: string | null
+          price_cents?: number
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          cancelled_at?: string | null
+          created_at?: string
+          currency?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          interval_count?: number
+          interval_unit?: string
+          plan_id?: string | null
+          price_cents?: number
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transcript_segments: {
         Row: {
           confidence: number | null
@@ -967,12 +1496,31 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      begin_session_usage: { Args: { p_session_id: string }; Returns: Json }
+      grant_verified_ad_reward: {
+        Args: {
+          p_extension_seconds: number
+          p_provider: string
+          p_provider_event_id: string
+          p_session_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      record_ad_intent: {
+        Args: { p_event_type: string; p_provider: string; p_session_id: string }
+        Returns: string
+      }
+      sync_session_usage: {
+        Args: { p_end?: boolean; p_session_id: string }
+        Returns: Json
       }
     }
     Enums: {
