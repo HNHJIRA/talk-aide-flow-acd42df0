@@ -8,6 +8,13 @@
       "when": 1796129370276,
       "tag": "0000_add_saas_business_layer",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796129543458,
+      "tag": "0001_refine_payment_environment_and_indexes",
+      "breakpoints": true
     }
   ]
 }

@@ -1287,11 +1287,14 @@ export type Database = {
           currency: string
           current_period_end: string | null
           current_period_start: string | null
+          environment: string
           id: string
           interval_count: number
           interval_unit: string
           plan_id: string | null
           price_cents: number
+          price_id: string | null
+          product_id: string | null
           status: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -1306,11 +1309,14 @@ export type Database = {
           currency?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          environment?: string
           id?: string
           interval_count?: number
           interval_unit?: string
           plan_id?: string | null
           price_cents?: number
+          price_id?: string | null
+          product_id?: string | null
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -1324,11 +1330,14 @@ export type Database = {
           currency?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          environment?: string
           id?: string
           interval_count?: number
           interval_unit?: string
           plan_id?: string | null
           price_cents?: number
+          price_id?: string | null
+          product_id?: string | null
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
